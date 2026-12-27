@@ -103,24 +103,27 @@ class View {
     }
     for (const [id, v] of this.u) if (!seen.has(id)) { this.u.delete(id); this.sel.delete(id); if (v.sc > .3) { v.dt = 0; v.at = 0; this.dead.push(v); const y = v.y; for (let i = 0; i < 5; i++) this.pn.add(v.x, y + .6, v.z, (Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3, .8, .7, 2, PC.dust, .5); if (v.t === 2 || v.t === 4) this.boom(v.x, y + 1, v.z, .8); } }
     if (prev) s.players.forEach((p, i) => {
-      const o = prev.players[i], b = this.world.map.bases[i]; if (p.shot !== o.shot && p.tgt) this.shootAt({ x: b.x, y: 9, z: b.z }, p.tgt, p.age, 'base'); p.tur.forEach((t, k) => { const u = o.tur[k], q = b.slots[k]; if (t && u && t.shot !== u.shot && t.tgt) { const h = this.th[i * 4 + k]; if (h) h.at = 1; this.shootAt({ x: q.x, y: PY[p.age] + 1.6, z: q.z }, t.tgt, p.age, 't' + t.type); } if (u && !t && p.alive) this.boom(q.x, 2, q.z, 1.6); if (t && (!u || t.lvl > u.lvl)) for (let j = 0; j < 14; j++) this.pa.add(q.x + (Math.random() - .5) * 2, 1 + Math.random() * 3, q.z + (Math.random() - .5) * 2, 0, 2.5, 0, .8, .4, .1, PC.gold, 1); });
+      const o = prev.players[i], b = this.world.map.bases[i]; if (p.shot !== o.shot && p.tgt) this.shootAt({ x: b.x, y: 9, z: b.z }, p.tgt, p.age, 'base', null, i); p.tur.forEach((t, k) => { const u = o.tur[k], q = b.slots[k]; if (t && u && t.shot !== u.shot && t.tgt) { const h = this.th[i * 4 + k]; if (h) h.at = 1; this.shootAt({ x: q.x, y: PY[p.age] + 1.6, z: q.z }, t.tgt, p.age, 't' + t.type, null, i); } if (u && !t && p.alive) this.boom(q.x, 2, q.z, 1.6); if (t && (!u || t.lvl > u.lvl)) for (let j = 0; j < 14; j++) this.pa.add(q.x + (Math.random() - .5) * 2, 1 + Math.random() * 3, q.z + (Math.random() - .5) * 2, 0, 2.5, 0, .8, .4, .1, PC.gold, 1); });
       if (o.alive && !p.alive) { for (let j = 0; j < 16; j++) setTimeout(() => this.boom(b.x + (Math.random() - .5) * 11, 1 + Math.random() * 5, b.z + (Math.random() - .5) * 11, 2 + Math.random()), j * 110); this.kick(1.4, b); }
       if (p.age > o.age) { this.age[i] = 1; for (let j = 0; j < 60; j++) { const a = Math.random() * 6.28, r = 7 + Math.random() * 2; this.pa.add(b.x + Math.cos(a) * r, Math.random() * 2, b.z + Math.sin(a) * r, 0, 5 + Math.random() * 6, 0, 1.5, .7, .1, PC.gold, 1); } this.onSound('age', b); }
     });
   }
   where(id) { if (!id) return null; if (id < G.BT) { const v = this.u.get(id); return v ? { x: v.x, y: v.y + 1.2, z: v.z, v } : null; } const o = id - G.BT >> 3, s = id - G.BT & 7, b = this.world.map.bases[o]; if (!b) return null; if (s === 7) return { x: b.x, y: 3.2, z: b.z, base: 1 }; const q = b.slots[s]; return q && { x: q.x, y: 2.4, z: q.z }; }
+  // ennemi du tireur le plus proche d'un point : même règle que le moteur quand la cible tombe avant l'impact
+  nextTo(p, o) { let b = null, bd = 6; const al = this.s ? this.s.players[o]?.ally : -1; for (const v of this.u.values()) if (v.o !== o && v.o !== al) { const d = hyp(v.x - p.x, v.z - p.z) - G.UNITS[v.t].r; if (d < bd) { bd = d; b = v; } } return b; }
   fire(q, v) {
     const rig = this.rig(q.age, q.t), melee = ['melee', 'spear', 'saber', 'lance', 'pike'].includes(rig.pose); v.at = melee ? .26 : .001; const T0 = this.where(q.tgt); if (!T0) return; const R = G.UNITS[q.t].range, r = R.length ? R[q.age] : R;
     if (q.t === 3) { for (let i = 0; i < 5; i++) this.pa.add(T0.x + (Math.random() - .5) * 1.4, T0.y + Math.random() * .8, T0.z + (Math.random() - .5) * 1.4, 0, 1.7, 0, .9, .55, .4, PC.heal, .95, 0, 1); this.fly.push({ k: 'heal', a: { x: v.x, y: v.y + 3.4, z: v.z }, b: T0, t: 0, d: .25 }); return; }
     if (r < 4) { const dx = T0.x - v.x, dz = T0.z - v.z, l = hyp(dx, dz) || 1, o = Math.max(0, T0.base ? l - 8 : l - .7); for (let i = 0; i < 4; i++) this.pa.add(v.x + dx / l * o, T0.y + .4, v.z + dz / l * o, (Math.random() - .5) * 6, 2 + Math.random() * 2.5, (Math.random() - .5) * 6, .28, .26, .04, q.age > 8 ? PC.purple : q.age > 7 ? PC.blue : PC.spark, 1, 9); this.onSound(q.t === 2 ? 'thud' : 'hit', v); return; }
-    const h = Math.atan2(T0.x - v.x, T0.z - v.z), f = q.t === 4 ? 1.8 : q.t === 2 ? 3.4 : 1.3, y = q.t === 4 ? 2.4 : q.t === 2 ? 2 : 2.15; this.shootAt({ x: v.x + Math.sin(h) * f, y: v.y + y, z: v.z + Math.cos(h) * f }, q.tgt, q.age, q.t === 4 ? 'siege' : q.t === 2 ? 'tank' : 'r', T0);
+    const h = Math.atan2(T0.x - v.x, T0.z - v.z), f = q.t === 4 ? 1.8 : q.t === 2 ? 3.4 : 1.3, y = q.t === 4 ? 2.4 : q.t === 2 ? 2 : 2.15; this.shootAt({ x: v.x + Math.sin(h) * f, y: v.y + y, z: v.z + Math.cos(h) * f }, q.tgt, q.age, q.t === 4 ? 'siege' : q.t === 2 ? 'tank' : 'r', T0, q.o);
   }
-  shootAt(a, id, age, kind, T0) {
-    const b = T0 || this.where(id); if (!b) return; const d = hyp(b.x - a.x, b.z - a.z), hi = age > 7; let k, sp = 38, arc = 0, trail = 0, big = 0, fl = 0; const gun = age > 3 && !hi;
+  // sur une base, l'impact est au pied du mur et non au centre du château
+  shootAt(a, id, age, kind, T0, o) {
+    let b = T0 || this.where(id); if (!b) return; if (b.base) { const l = hyp(a.x - b.x, a.z - b.z) || 1; b = { x: b.x + (a.x - b.x) / l * 6, y: 2.6, z: b.z + (a.z - b.z) / l * 6 }; } const d = hyp(b.x - a.x, b.z - a.z), hi = age > 7; let k, sp = 38, arc = 0, trail = 0, big = 0, fl = 0; const gun = age > 3 && !hi;
     if (kind === 'r' || kind === 't0' || kind === 'base') { k = ['pebble', 'arrow', 'arrow', 'arrow', 'tracer', 'tracer', 'tracer', 'tracer', 'laser', 'quant'][age]; if (kind === 'base' && age < 1) k = 'rock'; if (kind === 't0' && age > 0 && age < 4) k = 'bolt'; arc = age < 4 ? .15 : 0; fl = age > 3 ? 1 : 0; }
-    else if (kind === 'tank') { k = age > 8 ? 'quant' : hi ? 'laser' : 'shell'; fl = 2; big = 1; } else if (kind === 't2') { k = age < 5 ? 'mud' : 'frost'; arc = .14; sp = 28; }
+    else if (kind === 'tank') { k = age > 8 ? 'quant' : hi ? 'laser' : 'shell'; fl = 2; big = 1; } else if (kind === 't2') { k = age < 5 ? 'mud' : 'frost'; arc = .14; sp = 22; }
     else { k = ['rock', 'jar', kind === 'siege' ? 'bolt' : 'rock', 'rock', 'ball', 'ball', 'shell', 'rocket', 'plasma', 'void'][age]; sp = kind === 'siege' ? 20 : 22; arc = hi ? .12 : kind === 'siege' && (age === 2 || age === 5) ? .12 : .34; big = 1.5; trail = age === 1 ? 3 : age > 3 ? 1 : 0; fl = age > 3 ? 2 : 0; }
-    if (this.fly.length < 240) this.fly.push({ k, a, b, id, t: 0, d: Math.max(.06, d / sp), arc: arc * d, trail, big, age });
+    if (this.fly.length < 240) this.fly.push({ k, a, b, id, o, t: 0, d: Math.max(.06, d / sp), arc: arc * d, trail, big, age });
     if (fl) { this.pa.add(a.x, a.y, a.z, 0, 0, 0, .1, .9 * fl, 1.6 * fl, age > 8 ? PC.purple : hi ? PC.blue : PC.flash, 1); if (!hi) for (let i = 0; i < fl * 2; i++) this.pn.add(a.x, a.y, a.z, (b.x - a.x) / d * 2 + Math.random() - .5, .5 + Math.random() * .6, (b.z - a.z) / d * 2 + Math.random() - .5, 1.2, .3 * fl, 1.3 * fl, PC.white, age < 7 ? .5 : .22); }
     void gun; this.onSound(hi ? 'laser' : age > 3 ? (big ? 'cannon' : 'shot') : big ? 'throw' : 'bow', a);
   }
@@ -146,6 +149,17 @@ class View {
   /* couche "bâtiment" à l'écran */
   screen(x, y, z) { va.set(x, y, z).project(this.cam); return { x: (va.x * .5 + .5) * innerWidth, y: (-va.y * .5 + .5) * innerHeight, ok: va.z < 1 }; }
   pick(sx, sy) { va.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1, .5).unproject(this.cam).sub(this.cam.position); const t = (.4 - this.cam.position.y) / va.y; if (t < 0) return null; return { x: this.cam.position.x + va.x * t, z: this.cam.position.z + va.z * t }; }
+  // ce que le pointeur désigne vraiment à l'écran : une troupe (corps entier) ou un château, pas le sol derrière
+  aimed(sx, sy, ok) {
+    let best = null, bd = 1;
+    for (const v of this.u.values()) if (ok(v.o)) { const a = this.screen(v.x, v.y, v.z), h = v.t === 2 || v.t === 4 ? 4 : 3.4, b = this.screen(v.x, v.y + h, v.z); if (!a.ok) continue; const px = Math.max(1, Math.abs(a.y - b.y)), w = Math.max(14, px * (G.UNITS[v.t].r > 1 ? .75 : .42)), dy = Math.max(0, sy - a.y, b.y - sy), d = hyp(sx - (a.x + b.x) / 2, dy) / w; if (d < bd) { bd = d; best = { id: v.id, x: v.x, z: v.z }; } }
+    return best;
+  }
+  castle(sx, sy) {
+    if (!this.s) return -1; let best = -1, bd = 1e9;
+    this.s.players.forEach((p, i) => { if (!p.alive) return; const b = this.world.map.bases[i], a = this.screen(b.x, .4, b.z), t = this.screen(b.x, 9, b.z); if (!a.ok) return; const s = this.screen(b.x + Math.cos(this.rot) * 7, .4, b.z - Math.sin(this.rot) * 7), w = hyp(s.x - a.x, s.y - a.y); if (Math.abs(sx - a.x) < w && sy < a.y + w * .8 && sy > t.y - w * .15) { const d = hyp(sx - a.x, sy - a.y); if (d < bd) { bd = d; best = i; } } });
+    return best;
+  }
   ring(x, z, r, c, a, m) { const R = this.rings; if (R.n >= R.max) return; R.aP.setXYZW(R.n, x, Math.max(m === 0 ? -9 : .45, this.world.ground(x, z)) + .09, z, r); R.aC.setXYZW(R.n, c.r, c.g, c.b, a); R.aM.setX(R.n, m); R.n++; }
   bar(x, y, z, f, c, w) { const B = this.bars; if (B.n >= B.max) return; B.aP.setXYZW(B.n, x, y, z, f); B.aC.setXYZW(B.n, c.r, c.g, c.b, w); B.n++; }
 
@@ -230,7 +244,7 @@ class View {
   projectiles(dt) {
     let n = 0; const F = this.fly;
     for (let i = 0; i < F.length; i++) {
-      const f = F[i]; f.t += dt; if (f.t < 0) { F[n++] = f; continue; } if (f.id && f.id < G.BT) { const L = this.where(f.id); if (L) f.b = L; } const k = f.t / f.d, a = f.a, b = f.b, by = b.y === undefined ? 0 : b.y;
+      const f = F[i]; f.t += dt; if (f.t < 0) { F[n++] = f; continue; } if (f.id && f.id < G.BT) { const L = this.where(f.id); if (L) f.b = L; else { const q = f.t / f.d < .75 && f.k !== 'heal' ? this.nextTo(f.b, f.o) : null; if (q) { f.id = q.id; f.k0 = f.t / f.d; f.ox = f.b.x - q.x; f.oz = f.b.z - q.z; f.b = this.where(q.id); } else f.id = 0; } if (f.k0 !== undefined && f.id) { const m = Math.max(0, (1 - f.t / f.d) / (1 - f.k0)); f.b.x += f.ox * m; f.b.z += f.oz * m; } } const k = f.t / f.d, a = f.a, b = f.b, by = b.y === undefined ? 0 : b.y;
       if (k >= 1) { if (f.k !== 'heal') { if (f.big) { this.boom(b.x, by + .2, b.z, f.big, f.k === 'void' || f.k === 'quant' ? 2 : f.k === 'plasma' || f.k === 'laser' ? 1 : 0); if (f.sky) this.kick(f.big > 1 ? .55 : .2, b); } else for (let j = 0; j < 2; j++) this.pa.add(b.x, by, b.z, (Math.random() - .5) * 4, 1.5, (Math.random() - .5) * 4, .22, .3, .05, f.k === 'laser' ? PC.blue : f.k === 'frost' || f.k === 'quant' ? PC.purple : PC.spark, .9, 6); } continue; }
       F[n++] = f; const x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, y = a.y + (by - a.y) * k + (f.arc || 0) * 4 * k * (1 - k);
       if (f.k === 'heal') { this.pa.add(x, y, z, 0, .3, 0, .35, .45, .1, PC.heal, .8); continue; }

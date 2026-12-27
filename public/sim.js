@@ -35,6 +35,7 @@ const SP_CD = 70, SP_R = 8.5, SP_DUR = 3.6, SP_COST = 60;
 const SUDDEN = 25;
 const SAVE = [.42, .5, .55]; // part du revenu que les bots gardent pour l'âge suivant
 const BOTGOLD = [.72, 1, 1.25]; // revenu des bots : facile, normal, difficile
+const RETARGET = 6; // distance à laquelle un tir se reporte sur un voisin quand sa cible vient de tomber
 const BOUNTY = 1; // part du prix d'une troupe gagnée par celui qui l'abat
 const SLOTS = 4, BASE_R = 7, TUR_R = 1.5, TUR_MAX = 6, QMAX = 8, ZONE_R = 13;
 const BT = 60000; // identifiants de cible des bâtiments
@@ -91,7 +92,7 @@ class Sim {
     this.n = n; this.map = makeMap(n); this.tick = 0; this.winner = -1;
     this.players = slots.map(newPlayer); this.units = []; this.byId = new Map(); this.nextId = 1;
     this.zone = { owner: -1, cap: -1, prog: 0, contested: false };
-    this.hits = []; this.specials = []; this.events = []; this.eseq = 0; this.cap = POPCAP[n]; this.w = { x: 0, z: 0 }; this.c = { x: 0, z: 0 };
+    this.hits = []; this.lost = new Map(); this.specials = []; this.events = []; this.eseq = 0; this.cap = POPCAP[n]; this.w = { x: 0, z: 0 }; this.c = { x: 0, z: 0 };
   }
   ev(...a) { this.events.push([++this.eseq, ...a]); if (this.events.length > 9) this.events.shift(); }
   hostile(a, b) { return a !== b && this.players[a].ally !== b; }
@@ -111,11 +112,12 @@ class Sim {
       case 'x': { const tu = int(c[1], SLOTS) && p.tur[c[1]]; if (!tu) return false; p.gold += F.turCost(p, tu.type) * .5 * tu.hpF; p.tur[c[1]] = null; return true; }
       case 'a': { if (p.age >= LAST || !pay(F.ageCost(p))) return false; p.age++; p.hpF = Math.min(1, p.hpF + .15); this.ev('age', i, p.age); return true; }
       case 'o': {
-        let [, k, x, z, ids] = c; if (!int(k, 4)) return false;
+        let [, k, x, z, ids, f] = c; if (!int(k, 4)) return false;
         x = +x || 0; z = +z || 0;
         if (k === 2) { if (!int(x, this.n) || x === i || !this.players[x].alive) return false; if (p.ally === x) this.breakAlly(i); }
         const r = hyp(x, z), M = this.map.R - 9; if (k === 3) { if (r > M) { x *= M / r; z *= M / r; } const f = this.map.free(x, z); x = f.x; z = f.z; }
-        const o = { k, x, z }; let set = null;
+        const o = { k, x, z, f: 0 }; let set = null;
+        if (k === 3 && Number.isInteger(f)) { const v = this.byId.get(f); if (v && this.hostile(i, v.o)) o.f = f; } // troupe ennemie désignée : on la poursuit
         if (Array.isArray(ids) && ids.length) set = new Set(ids.slice(0, 60)); else p.rally = o;
         for (const u of this.units) if (u.o === i && (!set || set.has(u.id))) { u.ord = o; u.tgt = 0; }
         return true;
@@ -138,7 +140,7 @@ class Sim {
   spawn(i, t) {
     const p = this.players[i], b = this.map.bases[i], s = (Math.random() - .5) * 3;
     while (this.byId.has(this.nextId)) this.nextId = this.nextId % 59998 + 1;
-    const u = { id: this.nextId, o: i, t, age: p.age, hpF: 1, x: b.x + Math.cos(b.inward) * 8.6 - Math.sin(b.inward) * s, z: b.z + Math.sin(b.inward) * 8.6 + Math.cos(b.inward) * s, ord: p.rally, tgt: 0, cd: .3, shot: 0, mv: 0, slow: 0, calm: true, dead: false, dx: 0, dz: 0, px: undefined, pz: undefined };
+    const u = { id: this.nextId, o: i, t, age: p.age, hpF: 1, x: b.x + Math.cos(b.inward) * 8.6 - Math.sin(b.inward) * s, z: b.z + Math.sin(b.inward) * 8.6 + Math.cos(b.inward) * s, ord: p.rally, tgt: 0, cd: .3, shot: 0, mv: 0, slow: 0, calm: true, dead: false, dx: 0, dz: 0, px: undefined, pz: undefined, st: 0, sAt: -9 };
     this.nextId = this.nextId % 59998 + 1; this.units.push(u); this.byId.set(u.id, u); return u;
   }
   // cible -> position, rayon
@@ -154,7 +156,7 @@ class Sim {
     const A = this.players[by], V = this.players[L.o];
     if (L.u) {
       const u = L.u; u.hpF -= dmg / F.unitHp(V, u.t, u.age);
-      if (u.hpF <= 0 && !u.dead) { u.dead = true; const g = Math.round(UNITS[u.t].cost * COST[u.age] * BOUNTY); A.gold += g; A.kills++; this.byId.delete(u.id); this.ev('kill', by, Math.round(u.x), Math.round(u.z), g); }
+      if (u.hpF <= 0 && !u.dead) { u.dead = true; this.lost.set(u.id, { x: u.x, z: u.z, t: this.tick }); const g = Math.round(UNITS[u.t].cost * COST[u.age] * BOUNTY); A.gold += g; A.kills++; this.byId.delete(u.id); this.ev('kill', by, Math.round(u.x), Math.round(u.z), g); }
     } else if (L.tu) {
       V.lastHit = this.tick; L.tu.hpF -= dmg * F.siegeBonus(this.tick) / F.turHp(V, L.tu);
       if (L.tu.hpF <= 0) { const g = Math.round(F.turCost(V, L.tu.type) * .6); A.gold += g; V.tur[L.s] = null; this.ev('tur', by, Math.round(L.x), Math.round(L.z), g); }
@@ -190,11 +192,19 @@ class Sim {
     }
   }
   shoot(from, T, id, o) { // o: dmg, by, speed, splash, slow, bMul
-    const d = hyp(T.x - from.x, T.z - from.z), t = o.speed ? d / o.speed : 0;
+    const d = Math.max(0, hyp(T.x - from.x, T.z - from.z) - (T.base ? BASE_R : 0)), t = o.speed ? d / o.speed : 0;
     this.hits.push({ at: this.tick + Math.round(t * TPS), id, x: T.x, z: T.z, ...o });
   }
   land(h) {
-    const L = this.loc(h.id), x = L ? L.x : h.x, z = L ? L.z : h.z;
+    let L = this.loc(h.id);
+    if (!L) { // cible déjà tombée : le tir continue sur l'ennemi le plus proche, ou sur la base derrière la tourelle détruite
+      if (h.id >= BT) { h.id |= 7; } else {
+        const g = this.lost.get(h.id); if (g) { h.x = g.x; h.z = g.z; } let bd = RETARGET; h.id = 0;
+        for (const v of this.units) if (!v.dead && this.hostile(h.by, v.o)) { const d = hyp(v.x - h.x, v.z - h.z) - UNITS[v.t].r; if (d < bd) { bd = d; h.id = v.id; } }
+      }
+      L = this.loc(h.id);
+    }
+    const x = L ? L.x : h.x, z = L ? L.z : h.z;
     if (L) { if (L.u && h.slow) L.u.slow = h.slow; this.hurt(h.id, h.dmg * (L.u ? 1 : h.bMul), h.by); }
     if (h.splash) this.splash(x, z, h.splash, h.dmg * h.sk, h.by, h.slow, 0, h.id);
   }
@@ -223,7 +233,8 @@ class Sim {
       for (const v of this.units) if (v !== u && !v.dead && !this.hostile(u.o, v.o) && v.hpF < .985) { const d = hyp(v.x - u.x, v.z - u.z); if (d < rng + 5) { const s = v.hpF * 10 + d * .3; if (s < bs) { bs = s; best = v.id; } } }
       return best;
     }
-    const see = Math.max(9, rng + 3), D = this.dest(u), leash = u.ord.k === 0 ? 24 : u.ord.k === 1 ? 20 : u.ord.k === 3 ? 15 : 1e9, dx = D.x, dz = D.z;
+    const see = Math.max(9, rng + 3), F0 = u.ord.f ? this.byId.get(u.ord.f) : null; if (F0 && !F0.dead && this.hostile(u.o, F0.o) && hyp(F0.x - u.x, F0.z - u.z) < see + 3) return F0.id;
+    const D = this.dest(u), leash = u.ord.k === 0 ? 24 : u.ord.k === 1 ? 20 : u.ord.k === 3 ? 15 : 1e9, dx = D.x, dz = D.z;
     if (u.t !== SIEGE || u.ord.k !== 2) for (const v of this.units) if (!v.dead && this.hostile(u.o, v.o)) {
       const d = hyp(v.x - u.x, v.z - u.z); if (d > see || d > rng + 1.5 && hyp(v.x - dx, v.z - dz) > leash) continue;
       const s = d + (v.id === u.tgt ? -1.5 : 0); if (s < bs) { bs = s; best = v.id; }
@@ -259,11 +270,13 @@ class Sim {
     }
     // tirs en vol, pouvoirs
     if (this.hits.length) { const now = this.hits.filter(h => h.at <= T); this.hits = this.hits.filter(h => h.at > T); for (const h of now) this.land(h); }
-    for (const s of this.specials) { s.t += DT; if (s.t > 0 && s.t > s.n * SP_DUR / 9) { s.n++; this.splash(s.x, s.z, SP_R, 17 * STAT[s.age] * (1 + .05 * P[s.o].up[0]), s.o, 0, 1.6); } }
+    for (const s of this.specials) { s.t += DT; if (s.t > 0 && s.t > s.n * SP_DUR / 9) { s.n++; this.splash(s.x, s.z, SP_R, 17 * STAT[s.age] * (1 + .05 * P[s.o].up[0]), s.o, .7, 1.6); } }
     this.specials = this.specials.filter(s => s.n < 9);
     if (this.winner >= 0) return;
     // unités
     const U = this.units, w = { x: 0, z: 0 };
+    if (T % 10 === 0) for (const u of U) { const o = u.ord; if (!o.f || o.at === T) continue; o.at = T; const v = this.byId.get(o.f); if (v && !v.dead) { o.x = v.x; o.z = v.z; } else o.f = 0; }
+    if (T % 200 === 0) for (const [k, g] of this.lost) if (T - g.t > 200) this.lost.delete(k);
     for (const u of U) {
       if (u.dead) continue;
       const p = P[u.o], d = UNITS[u.t], rng = F.unitRange(p, u.t, u.age); u.cd -= DT; u.slow = Math.max(0, u.slow - DT);
@@ -273,7 +286,7 @@ class Sim {
         const dist = hyp(L.x - u.x, L.z - u.z) - L.r - d.r;
         if (dist <= rng) {
           if (u.cd <= 0) {
-            u.cd = d.per / F.rate(p); u.shot = u.shot + 1 & 3;
+            u.cd = d.per / F.rate(p); u.shot = u.shot + 1 & 3; u.st = u.tgt; u.sAt = T;
             if (u.t === PRIEST) { for (const v of U) if (!v.dead && !this.hostile(u.o, v.o) && hyp(v.x - L.x, v.z - L.z) < 2.6) v.hpF = Math.min(1, v.hpF + F.unitDmg(p, PRIEST, u.age) * (v === L.u ? 1 : .4) / F.unitHp(P[v.o], v.t, v.age)); }
             else { const sp = d.splash || (u.t === HEAVY && u.age > 5 ? 1.5 : 0); this.shoot(u, L, u.tgt, { dmg: F.unitDmg(p, u.t, u.age), by: u.o, speed: rng > 4 ? (u.t === SIEGE ? 20 : 38) : 0, splash: F.splashR(p, sp), sk: F.splashK(p, sp), bMul: u.t === SIEGE ? 3 : u.t === RANGED ? .35 : .55 }); }
           }
@@ -389,7 +402,7 @@ function encode(s) {
     for (const t of p.tur) { u8(t ? 1 + t.type | t.lvl << 2 | t.shot << 5 : 0); u8(t ? Math.max(1, Math.round(t.hpF * 255)) : 0); u16(t ? t.tgt : 0); }
   }
   u16(s.units.length);
-  for (const u of s.units) { u16(u.id); u8(u.o | u.t << 3); u8(u.age | u.shot << 4 | u.mv << 6 | (u.slow > 0 ? 128 : 0)); i16(u.x); i16(u.z); u8(Math.max(1, Math.round(u.hpF * 255))); u16(u.tgt); }
+  for (const u of s.units) { u16(u.id); u8(u.o | u.t << 3); u8(u.age | u.shot << 4 | u.mv << 6 | (u.slow > 0 ? 128 : 0)); i16(u.x); i16(u.z); u8(Math.max(1, Math.round(u.hpF * 255))); u16(s.tick - u.sAt < 3 ? u.st : u.tgt); }
   return new Uint8Array(buf.buffer, 0, o);
 }
 function decode(bytes) {
@@ -410,7 +423,7 @@ function decode(bytes) {
 function restore(v, events) {
   const s = new Sim(v.n, v.players); s.tick = v.tick; s.winner = v.winner; s.zone = { ...v.zone };
   v.players.forEach((q, i) => { const p = s.players[i]; Object.assign(p, { ...q, up: [...q.up], queue: [...q.queue], rally: { ...q.rally }, tur: q.tur.map(t => t && { ...t, cd: 1 }), propT: Array(8).fill(v.tick + 20 * TPS), cd: 1 }); });
-  for (const q of v.units) { const u = { ...q, ord: s.players[q.o].rally, cd: .5, slow: 0, calm: true, dead: false, dx: 0, dz: 0, px: undefined, pz: undefined }; s.units.push(u); s.byId.set(u.id, u); s.nextId = Math.max(s.nextId, u.id % 59998 + 1); }
+  for (const q of v.units) { const u = { ...q, ord: s.players[q.o].rally, cd: .5, slow: 0, calm: true, dead: false, dx: 0, dz: 0, px: undefined, pz: undefined, st: 0, sAt: -9 }; s.units.push(u); s.byId.set(u.id, u); s.nextId = Math.max(s.nextId, u.id % 59998 + 1); }
   if (events && events.length) { s.events = events.slice(); s.eseq = events[events.length - 1][0]; }
   return s;
 }

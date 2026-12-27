@@ -130,11 +130,14 @@ $('b-exit').onclick = () => { if (!ses.room) ses.paused = true; modal('Quitter l
 let pings = []; const ping = (x, z, c) => pings.push({ x, z, c: World.lin(c), t: 0 });
 // montre le chemin que prendront les troupes : du groupe concerné jusqu'à l'objectif
 function route(x, z, c) { const map = view.world.map, L = [...view.u.values()].filter(v => v.o === me && (!view.sel.size || view.sel.has(v.id))); let sx = 0, sz = 0; if (L.length) { for (const v of L) { sx += v.x; sz += v.z; } sx /= L.length; sz /= L.length; let best = L[0]; for (const v of L) if (hyp(v.x - sx, v.z - sz) < hyp(best.x - sx, best.z - sz)) best = v; sx = best.x; sz = best.z; } else { const b = map.bases[me]; sx = b.x + Math.cos(b.inward) * 9; sz = b.z + Math.sin(b.inward) * 9; } if (hyp(sx - x, sz - z) > 14) view.route(map.path(sx, sz, x, z), c); }
-function order(x, z) { // un clic = mine, défense, attaque ou déplacement selon l'endroit
-  if (!S || me < 0 || !S.players[me].alive) return; const map = view.world.map, ids = view.sel.size ? [...view.sel] : null; let k = 3;
-  for (let i = 0; i < S.n; i++) if (S.players[i].alive && hyp(x - map.bases[i].x, z - map.bases[i].z) < 10) { if (i !== me) return attack(i); k = 0; } if (hyp(x, z) < G.ZONE_R - 1) k = 1;
-  const a = ['o', k, Math.round(x * 10) / 10, Math.round(z * 10) / 10]; if (ids) a.push(ids); if (act(...a)) { const c = k === 1 ? '#ffcb3d' : k === 0 ? '#7fd35c' : '#ffffff'; ping(x, z, c); route(k === 1 ? 0 : x, k === 1 ? 0 : z, c); snd('buy'); if (!unitCount) hint('Entraîne d’abord des troupes, elles iront là-bas', 3); }
+function order(x, z, sx, sy) { // un clic = mine, défense, attaque ou déplacement selon l'endroit
+  if (!S || me < 0 || !S.players[me].alive) return; const map = view.world.map, ids = view.sel.size ? [...view.sel] : null; let k = 3, foe = null;
+  if (sx !== undefined) { const al = S.players[me].ally; foe = view.aimed(sx, sy, o => o !== me && o !== al); if (foe && hyp(foe.x, foe.z) < G.ZONE_R - 1 && !ids) foe = null; if (foe) { x = foe.x; z = foe.z; } else { const i = view.castle(sx, sy); if (i >= 0 && i !== me) return attack(i); if (i === me) { x = map.bases[me].x; z = map.bases[me].z; } } }
+  if (!foe) for (let i = 0; i < S.n; i++) if (S.players[i].alive && hyp(x - map.bases[i].x, z - map.bases[i].z) < 10) { if (i !== me) return attack(i); k = 0; } if (!foe && hyp(x, z) < G.ZONE_R - 1) k = 1;
+  const a = ['o', k, Math.round(x * 10) / 10, Math.round(z * 10) / 10]; if (ids || foe) a.push(ids); if (foe) a.push(foe.id); if (act(...a)) { const c = foe ? '#ff6a4a' : k === 1 ? '#ffcb3d' : k === 0 ? '#7fd35c' : '#ffffff'; ping(x, z, c); route(k === 1 ? 0 : x, k === 1 ? 0 : z, c); snd('buy'); if (!unitCount) hint('Entraîne d’abord des troupes, elles iront là-bas', 3); }
 }
+// le pouvoir se centre sur la troupe ennemie visée à l'écran
+const spot = (sx, sy, p) => { const al = S.players[me] ? S.players[me].ally : -1; return view.aimed(sx, sy, o => o !== me && o !== al) || p; };
 const cv = $('view'), ptr = new Map(), keys = new Set(); let drag = null, pinch = 0, mouse = { x: 0, y: 0 };
 const pan = (dx, dy) => { const k = view.dist * .00118 * (800 / innerHeight) * .85, c = Math.cos(view.rot), s = Math.sin(view.rot), y = dy * 1.25; view.goal.x -= (dx * c + y * s) * k; view.goal.z -= (-dx * s + y * c) * k; };
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -150,7 +153,7 @@ const up = e => {
   if (d.mv) { if (!d.touch && d.b === 0 && me >= 0) { view.sel.clear(); const x0 = Math.min(d.x, e.clientX), x1 = Math.max(d.x, e.clientX), y0 = Math.min(d.y, e.clientY), y1 = Math.max(d.y, e.clientY); for (const v of view.u.values()) if (v.o === me) { const q = view.screen(v.x, v.y + 1, v.z); if (q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) view.sel.add(v.id); } if (view.sel.size) hint(view.sel.size + ' troupes sélectionnées. Clique pour les envoyer, Échap pour annuler'); else hint(''); } return; }
   const p = view.pick(e.clientX, e.clientY); if (!p) return;
   if (d.b === 2 && (aim || view.sel.size)) { aim = false; view.sel.clear(); hint(''); cls($('o-sp'), 'aim', false); return; } if (d.b === 1) return;
-  if (aim) { aim = false; hint(''); cls($('o-sp'), 'aim', false); act('s', Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10); return; } order(p.x, p.z);
+  if (aim) { aim = false; hint(''); cls($('o-sp'), 'aim', false); const q = spot(e.clientX, e.clientY, p); act('s', Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10); return; } order(p.x, p.z, e.clientX, e.clientY);
 };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('wheel', e => { e.preventDefault(); if (!view.menu) view.goal.d *= Math.exp(Math.max(-100, Math.min(100, e.deltaY)) * .0013); }, { passive: false });
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [1, 0], ArrowLeft: [1, 0], KeyD: [-1, 0], ArrowRight: [-1, 0] };
@@ -212,7 +215,7 @@ function startHub() { $('load').textContent = 'Connexion à la partie…'; ses =
 const boot = async () => {
   const L = $('load'), say = t => L.textContent = t; try { say('Chargement du décor…'); await Fig.need('w'); say('Réveil des tribus…'); await Fig.need(0); } catch (e) { say('Le jeu n’a pas pu charger ses modèles. Recharge la page.'); console.error(e); return; }
   try { view = new View(cv); } catch (e) { $('load').textContent = 'Ce navigateur ne permet pas la 3D (WebGL). Essaie avec Chrome, Edge, Firefox ou Safari à jour.'; console.error(e); return; }
-  view.start(); view.onSound = snd; const f0 = view.frame.bind(view); view.frame = dt => { view.extra = () => { pings = pings.filter(p => (p.t += dt) < .7); for (const p of pings) view.ring(p.x, p.z, 1 + p.t * 5, p.c, 1 - p.t / .7, 1); if (aim && S) { const p = view.pick(mouse.x, mouse.y); if (p) view.ring(p.x, p.z, G.SP_R, World.lin('#ff6a4a'), 1, 2); } }; f0(dt); };
+  view.start(); view.onSound = snd; const f0 = view.frame.bind(view); view.frame = dt => { view.extra = () => { pings = pings.filter(p => (p.t += dt) < .7); for (const p of pings) view.ring(p.x, p.z, 1 + p.t * 5, p.c, 1 - p.t / .7, 1); if (aim && S) { let p = view.pick(mouse.x, mouse.y); if (p) p = spot(mouse.x, mouse.y, p); if (p) view.ring(p.x, p.z, G.SP_R, World.lin('#ff6a4a'), 1, 2); } }; f0(dt); };
   addEventListener('resize', () => view.size()); $('b-resume').hidden = !Net.store('gda-solo'); if (hub) startHub(); else startDemo(); (async () => { for (const a of [3, 5, 7, 9, 1, 2, 4, 6, 8]) { try { await Fig.need(a); } catch (e) { console.error(e); } await new Promise(r => setTimeout(r, 60)); } })(); Net.ticker(() => ses && ses.tick()); requestAnimationFrame(loop); if (!hub) setTimeout(unveil, 150); window.game = { get view() { return view; }, get ses() { return ses; }, get S() { return S; } };
 };
 setTimeout(boot, 30);

@@ -48,3 +48,16 @@ test("des ordres absurdes ne cassent rien", () => {
   for (const c of [null, 1, [], ["t", -1], ["t", "0"], ["u", 99], ["b", 9, 9], ["o", 2, 99], ["o", 3, "x", {}, [null]], ["s", null, {}], ["p", 50], ["q", 0], ["zzz"]]) p.ordre("a", c);
   passer(p, 0, 2000); assert.ok(p.sim.tick > 30);
 });
+test("un tir dont la cible vient de tomber se reporte sur l'ennemi voisin", () => {
+  const s = new G.Sim(2, [{ bot: false }, { bot: false }]), a = s.spawn(0, 1), b = s.spawn(1, 0), c = s.spawn(1, 0);
+  Object.assign(a, { x: 0, z: 0 }); Object.assign(b, { x: 8, z: 0 }); Object.assign(c, { x: 10, z: 0 });
+  s.shoot(a, s.loc(b.id), b.id, { dmg: 5, by: 0, speed: 38, splash: 0, sk: 0, bMul: 1 }); s.hurt(b.id, 1e6, 0);
+  s.land(s.hits[0]); assert.ok(b.dead && c.hpF < 1);
+});
+test("une troupe ennemie désignée est poursuivie et visée en priorité, pas une alliée", () => {
+  const p = new Partie({ places: "3", joueurs: table("a", "b", "c") }), a = ami(p, "a"); ami(p, "b"); ami(p, "c");
+  const s = p.sim, i = a.me, j = (i + 1) % 3, u = s.spawn(i, 1), v = s.spawn(j, 0), w = s.spawn(j, 0);
+  Object.assign(u, { x: 0, z: 0 }); Object.assign(w, { x: 4, z: 0 }); Object.assign(v, { x: 8, z: 0 });
+  assert.ok(p.ordre("a", ["o", 3, 8, 0, null, v.id])); assert.equal(s.pick(u), v.id);
+  s.players[i].ally = j; s.players[j].ally = i; p.ordre("a", ["o", 3, 8, 0, null, v.id]); assert.equal(u.ord.f, 0);
+});
