@@ -1,0 +1,10 @@
+{
+  "name": "guerre-des-ages",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stratégie en 3D de 1 à 8 joueurs, dans l'esprit d'Age of War. Prêt pour le Hub.",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node serveur.js", "test": "node --test test/*.test.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}

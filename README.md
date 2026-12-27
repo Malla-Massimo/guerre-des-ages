@@ -1,0 +1,38 @@
+# Guerre des âges
+
+Stratégie en 3D de 1 à 8 joueurs, dans l'esprit d'Age of War : lève une armée, tiens la mine d'or, blinde ta base, allie-toi en secret et trahis au bon moment. Dix âges, de la préhistoire à l'ultra-futur. La dernière base debout gagne.
+
+Le jeu est prêt pour [le Hub](https://github.com/KevinJordil/hub).
+
+## Le mettre sur le Hub
+
+L'admin du Hub ouvre « Admin », « Gérer les jeux », colle l'adresse de ce dépôt et clique sur « Ajouter ce jeu ». Si le dépôt est privé, le compte GitHub du serveur doit y avoir accès.
+
+À la table, l'hôte choisit le nombre de bases (les bots complètent) et le niveau des bots.
+
+## Développer
+
+Node 22 ou plus, rien à compiler.
+
+```sh
+npm install
+npm test
+PORT=3000 npm start      # http://localhost:3000 : le jeu seul, contre des bots
+```
+
+À plusieurs, depuis le dossier du Hub : `npm run essayer -- ../guerre-des-ages http://localhost:3000`
+
+## Comment c'est fait
+
+| Fichier | Rôle |
+| --- | --- |
+| `serveur.js` | Sert les fichiers et les connexions, une partie par table du Hub |
+| `partie.js` | Une partie : places, retardataires, reconnexions, bots de remplacement, alliances secrètes, classement |
+| `public/sim.js`, `public/map.js` | Les règles et la carte, partagées par le serveur et l'affichage |
+| `public/hub-session.js` | Le lien entre la page du jeu et le serveur, quand on joue dans le Hub |
+| `public/` (le reste) | L'affichage 3D, l'interface et les modèles |
+| `hub/` | La fiche et l'image de la borne |
+
+La simulation tourne sur le serveur. Après une coupure, un bot joue à la place du joueur jusqu'à son retour. Si tout le monde part, la partie se met en pause pendant 15 minutes.
+
+Polices Lilita One et Nunito, licence OFL (dans `public/polices/`). Three.js, licence MIT.

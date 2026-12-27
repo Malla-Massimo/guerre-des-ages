@@ -1,0 +1,25 @@
+{
+  "nom": "Guerre des âges",
+  "description": "De la préhistoire à l'ultra-futur : lève une armée, tiens la mine d'or, blinde ta base et trahis tes alliés. La dernière base debout gagne.",
+  "couleur": "#e2453c",
+  "duree": "10 à 20 min",
+  "joueurs": { "min": 1, "max": 8 },
+  "enCours": true,
+  "options": [
+    { "id": "places", "nom": "Bases, bots compris", "defaut": "4", "choix": [
+      { "valeur": "0", "nom": "Une par joueur" },
+      { "valeur": "2", "nom": "2" },
+      { "valeur": "3", "nom": "3" },
+      { "valeur": "4", "nom": "4" },
+      { "valeur": "5", "nom": "5" },
+      { "valeur": "6", "nom": "6" },
+      { "valeur": "7", "nom": "7" },
+      { "valeur": "8", "nom": "8" }
+    ] },
+    { "id": "bots", "nom": "Niveau des bots", "defaut": "1", "choix": [
+      { "valeur": "0", "nom": "Facile" },
+      { "valeur": "1", "nom": "Normal" },
+      { "valeur": "2", "nom": "Difficile" }
+    ] }
+  ]
+}
