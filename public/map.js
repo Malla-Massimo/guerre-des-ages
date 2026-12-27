@@ -65,7 +65,7 @@ function makeMap(n) {
     F.set(s, D); if (F.size > 40) F.delete(F.keys().next().value); return D;
   };
   // direction à suivre : meilleure case voisine à portée de vue
-  m.flow = (D, x, z, out) => { const i0 = clamp(Math.floor((x - O) / CELL), 0, N - 1), j0 = clamp(Math.floor((z - O) / CELL), 0, N - 1); let best = 1e9, bi = i0, bj = j0; for (let j = Math.max(0, j0 - 2); j <= Math.min(N - 1, j0 + 2); j++) for (let i = Math.max(0, i0 - 2); i <= Math.min(N - 1, i0 + 2); i++) { const d = D[j * N + i]; if (d < best && m.clear(x, z, O + (i + .5) * CELL, O + (j + .5) * CELL)) { best = d; bi = i; bj = j; } } out.x = O + (bi + .5) * CELL; out.z = O + (bj + .5) * CELL; return best; };
+  m.flow = (D, x, z, out) => { const i0 = clamp(Math.floor((x - O) / CELL), 0, N - 1), j0 = clamp(Math.floor((z - O) / CELL), 0, N - 1); let best = 1e9, bi = i0, bj = j0; for (let j = Math.max(0, j0 - 2); j <= Math.min(N - 1, j0 + 2); j++) for (let i = Math.max(0, i0 - 2); i <= Math.min(N - 1, i0 + 2); i++) { const c = D[j * N + i]; if (c >= best) continue; const X = O + (i + .5) * CELL, Z = O + (j + .5) * CELL, d = c + hyp(X - x, Z - z) * .1; if (d < best && m.clear(x, z, X, Z)) { best = d; bi = i; bj = j; } } out.x = O + (bi + .5) * CELL; out.z = O + (bj + .5) * CELL; return best; };
   m.path = (x, z, tx, tz) => { const D = m.field(tx, tz), o = { x: 0, z: 0 }, P = [{ x, z }]; for (let k = 0; k < 160; k++) { const d = m.flow(D, x, z, o); if (d > 1e8 || hyp(o.x - x, o.z - z) < .2) break; x = o.x; z = o.z; P.push({ x, z }); if (d <= 1) break; } P.push({ x: tx, z: tz }); return P; };
   return cache[n] = m;
 }
