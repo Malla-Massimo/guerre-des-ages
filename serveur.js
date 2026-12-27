@@ -5,10 +5,12 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { extname, join } from "node:path";
 import { WebSocketServer } from "ws";
-import { Partie } from "./partie.js";
+import { Partie, texte } from "./partie.js";
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
 const PUBLIC = join(import.meta.dirname, "public"), PARTIES_MAX = 50;
+// Par adresse, en comptant large : sans le hub, toute une maison partage la même.
+const PRISES_PAR_ADRESSE = 24, PARTIES_PAR_ADRESSE = 10, PRISES_MAX = 500;
 
 // Tout est en mémoire, déjà compressé : rien d'autre que ces fichiers ne peut être demandé.
 const fichiers = new Map();
@@ -29,24 +31,38 @@ const http = createServer((req, res) => {
 });
 
 const parties = new Map();
-new WebSocketServer({ server: http, maxPayload: 8192 }).on("connection", (ws) => {
+/** Oublie la partie en pause depuis le plus longtemps. Faux s'il n'y en a pas. */
+const oublier = (liste) => { const [vieille] = liste.filter(([, p]) => p.vide !== null).sort(([, a], [, b]) => a.vide - b.vide); return !!vieille && parties.delete(vieille[0]); };
+const prises = new WebSocketServer({ server: http, maxPayload: 8192 });
+prises.on("connection", (ws, req) => {
   let partie = null, moi = "", jetons = 80, vu = Date.now();
   // Un instantané en retard ne sert à rien : on le saute si la connexion n'a pas fini d'envoyer les précédents.
-  const envoyer = (m, sautable = false) => { if (ws.readyState !== 1 || (sautable && ws.bufferedAmount > 64_000)) return; ws.send(m instanceof Uint8Array ? m : JSON.stringify(m)); };
+  const envoyer = (m, sautable = false) => { if (ws.readyState !== 1 || (sautable && ws.bufferedAmount > 64_000)) return; if (ws.bufferedAmount > 1_000_000) return ws.terminate(); ws.send(m instanceof Uint8Array ? m : JSON.stringify(m)); };
   ws.vivant = true; ws.on("pong", () => (ws.vivant = true)); ws.on("error", () => ws.terminate());
-  ws.on("message", (brut) => {
+  // Le hub donne une adresse par visiteur, en dernier dans cet en-tête.
+  ws.adresse = (req.headers["x-forwarded-for"] ?? req.socket.remoteAddress ?? "").split(",").at(-1).trim();
+  if (prises.clients.size > PRISES_MAX || [...prises.clients].filter((c) => c.adresse === ws.adresse).length > PRISES_PAR_ADRESSE) return ws.close(1013, "Trop de connexions");
+  // Un message tordu ne doit jamais arrêter le serveur : il fait tourner les parties de tout le monde.
+  ws.on("message", (brut) => { try { lire(brut); } catch (e) { console.error("Message refusé :", e); ws.terminate(); } });
+  const lire = (brut) => {
     const t = Date.now(); jetons = Math.min(80, jetons + (t - vu) * 0.04); vu = t; if (jetons < 1) return; jetons--;
     let m; try { m = JSON.parse(brut); } catch { return; }
     if (m?.t === "entrer" && !partie) {
-      const cle = String(m.salle ?? "").slice(0, 60); moi = String(m.id ?? "").slice(0, 40);
-      if (!cle || !moi) return;
-      if (!parties.has(cle)) { if (parties.size >= PARTIES_MAX) return ws.close(1013, "Trop de parties en cours"); parties.set(cle, new Partie(m)); }
-      partie = parties.get(cle); partie.entrer(moi, m.nom, envoyer, t);
+      const salle = texte(m.salle, 60); moi = texte(m.id, 40);
+      if (!salle || !moi) return;
+      if (!parties.has(salle)) {
+        const siennes = [...parties].filter(([, p]) => p.adresse === ws.adresse);
+        if ((siennes.length >= PARTIES_PAR_ADRESSE && !oublier(siennes)) || (parties.size >= PARTIES_MAX && !oublier([...parties]))) return ws.close(1013, "Trop de parties en cours");
+        const neuve = new Partie(m); neuve.adresse = ws.adresse; parties.set(salle, neuve);
+      }
+      const p = parties.get(salle); if (!p.entrer(moi, m.nom, envoyer, t, texte(m.cle, 60))) return ws.close(4001, "Place déjà prise");
+      partie = p;
     } else if (m?.t === "c" && partie) partie.ordre(moi, m.c);
     else if (m?.t === "encore" && partie) partie.encore(moi, t);
-  });
+  };
   ws.on("close", () => partie?.sortir(moi, envoyer, Date.now()));
-}).on("connection", function () { this.battre ??= setInterval(() => { for (const c of this.clients) { if (!c.vivant) c.terminate(); else { c.vivant = false; c.ping(); } } }, 10_000); });
+});
+setInterval(() => { for (const c of prises.clients) { if (!c.vivant) c.terminate(); else { c.vivant = false; c.ping(); } } }, 10_000);
 
 setInterval(() => { const t = Date.now(); for (const [cle, p] of parties) { let garder = false; try { garder = p.avancer(t); } catch (e) { console.error("Partie arrêtée :", e); } if (!garder) parties.delete(cle); } }, 25);
 http.listen(Number(process.env.PORT ?? 8080), "0.0.0.0", () => console.log("Guerre des âges est prêt"));

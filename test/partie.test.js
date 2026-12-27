@@ -48,3 +48,37 @@ test("des ordres absurdes ne cassent rien", () => {
   for (const c of [null, 1, [], ["t", -1], ["t", "0"], ["u", 99], ["b", 9, 9], ["o", 2, 99], ["o", 3, "x", {}, [null]], ["s", null, {}], ["p", 50], ["q", 0], ["zzz"]]) p.ordre("a", c);
   passer(p, 0, 2000); assert.ok(p.sim.tick > 30);
 });
+test("on ne reprend une place qu'avec la clé donnée en entrant", () => {
+  const p = new Partie({ places: "0", joueurs: table("a", "b") }), entrer = (id, cle, t) => p.entrer(id, id, () => {}, t, cle);
+  assert.equal(entrer("a", "cle-a", 0), true); assert.equal(entrer("b", "cle-b", 0), true); const avant = p.gens.get("a").envoyer;
+  for (const cle of ["cle-b", "", undefined]) assert.equal(entrer("a", cle, 100), false);
+  assert.equal(p.gens.get("a").envoyer, avant); assert.equal(entrer("a", "cle-a", 200), true); assert.notEqual(p.gens.get("a").envoyer, avant);
+});
+test("l'or, la file et les ordres d'un joueur ne partent que chez lui", () => {
+  const p = new Partie({ places: "0", joueurs: table("a", "b") }), a = ami(p, "a"), b = ami(p, "b");
+  assert.ok(p.ordre("a", ["t", 0])); assert.ok(p.ordre("a", ["o", 2, b.me])); passer(p, 0, 200);
+  const chez = a.vue().players[a.me], vu = b.vue().players[a.me];
+  assert.ok(chez.gold > 0); assert.deepEqual(chez.queue, [0]); assert.equal(chez.rally.k, 2);
+  assert.equal(vu.gold, 0); assert.deepEqual(vu.queue, []); assert.equal(vu.rally.k, 0); assert.equal(vu.age, chez.age);
+});
+test("les spectateurs sont limités, et oubliés quand ils partent ; un joueur retrouve toujours sa base", () => {
+  const p = new Partie({ places: "0", joueurs: table("a", "b") }), a = ami(p, "a"); ami(p, "b"); a.sortir(0);
+  const vus = Array.from({ length: 60 }, (_, i) => { const envoyer = () => {}; return { id: "s" + i, envoyer, ok: p.entrer("s" + i, "S", envoyer, 0) }; }).filter((v) => v.ok);
+  assert.ok(vus.length >= 8 && vus.length < 60); assert.equal(ami(p, "a", 100).me, a.me);
+  for (const v of vus) p.sortir(v.id, v.envoyer, 200); assert.equal(p.gens.size, 2);
+});
+test("des objets à la place des textes et des nombres ne cassent rien", () => {
+  const piege = JSON.parse('{"toString":1,"valueOf":1}');
+  const p = new Partie({ places: piege, bots: piege, joueurs: [{ id: "a", nom: piege }, { id: piege }, null] }); p.entrer("a", piege, () => {}, 0);
+  assert.equal(p.sim.n, 4); assert.equal(p.gens.get("a").nom, "Joueur");
+  p.sim.players.forEach((q) => { q.gold = 1e6; q.spCd = 0; });
+  for (const c of [["o", 3, piege, piege], ["o", 0, 1e999, -1e999], ["o", 3, 1e999, 1e300], ["s", piege, 0], ["s", 1e999, 0], [piege], ["t", piege], ["__proto__"]]) p.ordre("a", c);
+  assert.equal(p.sim.players.some((q) => q.gold < 1e6), false); assert.ok(p.ordre("a", ["s", 1e300, -1e300]));
+  const [, , , , x, z] = p.sim.events.findLast((e) => e[1] === "sp"); assert.ok(Math.abs(x) < 1000 && Math.abs(z) < 1000); passer(p, 0, 2000); assert.ok(p.sim.tick > 30);
+});
+test("un joueur qui envoie chaque troupe ailleurs ne fait pas calculer un itinéraire à chaque fois", () => {
+  const s = new G.Sim(8, Array.from({ length: 8 }, () => ({}))), vrai = s.map.field; let calculs = 0;
+  const T = Array.from({ length: 20 }, () => s.spawn(0, 0)); s.map.field = (x, z) => { calculs++; return vrai(x, z); };
+  try { for (let i = 0; i < 40; i++) { T.forEach((u, k) => s.cmd(0, ["o", 3, Math.cos(i + k) * 120, Math.sin(i + k) * 120, [u.id]])); s.step(); } } finally { s.map.field = vrai; }
+  assert.ok(calculs > 0 && calculs <= 8, calculs + " calculs en 2 secondes"); assert.ok(T.some((u) => u.mv));
+});

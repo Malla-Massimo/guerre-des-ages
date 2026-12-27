@@ -100,7 +100,7 @@ class Sim {
 
   cmd(i, c) {
     const p = this.players[i]; if (!p || !p.alive || this.winner >= 0 || !Array.isArray(c)) return false;
-    const int = (v, m) => Number.isInteger(v) && v >= 0 && v < m;
+    const int = (v, m) => Number.isInteger(v) && v >= 0 && v < m, num = v => Number.isFinite(v) ? v : 0; // « +v » lèverait une erreur sur certains objets
     const pay = g => p.gold >= g && (p.gold -= g, true);
     switch (c[0]) {
       case 't': { const t = c[1]; if (!int(t, 5) || p.queue.length >= QMAX || this.pop(i) + UNITS[t].pop > this.cap || !pay(F.unitCost(p, t))) return false; p.queue.push(t); return true; }
@@ -112,7 +112,7 @@ class Sim {
       case 'a': { if (p.age >= LAST || !pay(F.ageCost(p))) return false; p.age++; p.hpF = Math.min(1, p.hpF + .15); this.ev('age', i, p.age); return true; }
       case 'o': {
         let [, k, x, z, ids] = c; if (!int(k, 4)) return false;
-        x = +x || 0; z = +z || 0;
+        x = num(x); z = num(z);
         if (k === 2) { if (!int(x, this.n) || x === i || !this.players[x].alive) return false; if (p.ally === x) this.breakAlly(i); }
         const r = hyp(x, z), M = this.map.R - 9; if (k === 3) { if (r > M) { x *= M / r; z *= M / r; } const f = this.map.free(x, z); x = f.x; z = f.z; }
         const o = { k, x, z }; let set = null;
@@ -120,7 +120,7 @@ class Sim {
         for (const u of this.units) if (u.o === i && (!set || set.has(u.id))) { u.ord = o; u.tgt = 0; }
         return true;
       }
-      case 's': { const x = +c[1], z = +c[2]; if (!isFinite(x) || !isFinite(z) || p.spCd > 0 || !pay(F.spCost(p))) return false; p.spCd = SP_CD; this.specials.push({ o: i, age: p.age, x, z, t: -1, n: 0 }); this.ev('sp', i, p.age, Math.round(x * 10) / 10, Math.round(z * 10) / 10); return true; }
+      case 's': { if (!Number.isFinite(c[1]) || !Number.isFinite(c[2]) || p.spCd > 0 || !pay(F.spCost(p))) return false; const L = this.map.R * 2, x = clamp(c[1], -L, L), z = clamp(c[2], -L, L); p.spCd = SP_CD; this.specials.push({ o: i, age: p.age, x, z, t: -1, n: 0 }); this.ev('sp', i, p.age, Math.round(x * 10) / 10, Math.round(z * 10) / 10); return true; }
       case 'p': {
         const j = c[1]; if (!int(j, this.n) || j === i || p.ally >= 0 || !this.players[j].alive || this.aliveCount() < 3) return false;
         const q = this.players[j];
@@ -212,7 +212,13 @@ class Sim {
   // troupes d'un même ordre : elles partagent l'itinéraire et règlent leur allure les unes sur les autres
   group(u) {
     if (!this.groups) this.groups = new Map(); const key = u.o + '|' + this.map.idx(this.c.x, this.c.z); let g = this.groups.get(key);
-    if (!g) { g = { key, D: this.map.field(this.c.x, this.c.z), s: 0, c: 0, avg: null, idle: 0 }; this.groups.set(key, g); } return g;
+    // un itinéraire est long à calculer : un joueur en ouvre au plus un par quart de seconde, en attendant ses troupes vont tout droit
+    if (!g) { const p = this.players[u.o]; if (this.tick < (p.route || 0)) return null; p.route = this.tick + 5; g = { key, D: this.map.field(this.c.x, this.c.z), s: 0, c: 0, avg: null, idle: 0 }; this.groups.set(key, g); } return g;
+  }
+  // met dans w le prochain point de l'itinéraire, et renvoie l'allure
+  suivre(u, w) {
+    const g = this.group(u); if (!g) return 1;
+    const left = this.map.flow(g.D, u.x, u.z, w); g.s += left; g.c++; return g.avg === null || !u.calm ? 1 : left < g.avg - 5 ? .68 : left > g.avg + 4 ? 1.22 : 1;
   }
   pick(u) {
     const p = this.players[u.o], rng = F.unitRange(p, u.t, u.age); let best = 0, bs = 1e9, nh = 1e9;
@@ -283,8 +289,8 @@ class Sim {
       if (go) {
         // vue dégagée : tout droit ; sinon on suit le champ d'itinéraire vers l'ordre
         const map = this.map, dl0 = hyp(gx - u.x, gz - u.z); let pace = 1; w.x = gx; w.z = gz;
-        if (!L && u.ord.k !== 2) { this.dest(u); const cd = hyp(this.c.x - u.x, this.c.z - u.z); if (cd > 26 || !map.clear(u.x, u.z, gx, gz)) { const g = this.group(u); const left = map.flow(g.D, u.x, u.z, w); g.s += left; g.c++; if (g.avg !== null && u.calm) pace = left < g.avg - 5 ? .68 : left > g.avg + 4 ? 1.22 : 1; } }
-        else if (dl0 > 16 && (u.ord.k === 2 && !L || !map.clear(u.x, u.z, gx, gz))) { this.dest(u); const g = this.group(u); const left = map.flow(g.D, u.x, u.z, w); g.s += left; g.c++; if (g.avg !== null && u.calm) pace = left < g.avg - 5 ? .68 : left > g.avg + 4 ? 1.22 : 1; }
+        if (!L && u.ord.k !== 2) { this.dest(u); const cd = hyp(this.c.x - u.x, this.c.z - u.z); if (cd > 26 || !map.clear(u.x, u.z, gx, gz)) pace = this.suivre(u, w); }
+        else if (dl0 > 16 && (u.ord.k === 2 && !L || !map.clear(u.x, u.z, gx, gz))) { this.dest(u); pace = this.suivre(u, w); }
         let dx = w.x - u.x, dz = w.z - u.z; const dl = hyp(dx, dz);
         if (dl > .05) {
           dx /= dl; dz /= dl;
