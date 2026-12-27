@@ -84,14 +84,14 @@ let cardKey = '', goldPrev = 0, unitCount = 0;
 function hud() {
   const s = S, p = s.players[me]; txt($('clock'), time(s.tick)); if (!ot && s.tick > 17 * 1200) { ot = true; toast('Crépuscule : les remparts s’affaiblissent de plus en plus !', -1, true); snd('horn'); } if (!sd && s.tick > G.SUDDEN * 1200) { sd = true; toast('Chute des empires : sans la mine, ta base s’effondre !', -1, true); snd('horn'); }
   s.players.forEach((q, i) => { const r = rows[i], n = r.querySelector('.n'); cls(r, 'me', i === me); cls(r, 'dead', !q.alive); txt(n.children[0], nm(i)); txt(n.children[1], q.alive ? p && p.ally === i ? 'Ton allié' : G.AGES[q.age].replace('Siècle des ', 'Les ') + (i === me && q.ally >= 0 ? ' + ' + nm(q.ally) : '') : 'éliminé'); n.children[2].style.display = q.alive ? '' : 'none'; n.querySelector('u').style.transform = `scaleX(${q.hpF.toFixed(3)})`; const l = labs[i]; txt(l.children[0], nm(i) + (p && p.ally === i ? ' (allié)' : '')); const u = l.querySelector('u'); u.style.transform = `scaleX(${q.hpF.toFixed(3)})`; u.style.background = TEAM.COLORS[i];
-    const al = r.querySelector('.al'); if (al) { const at = r.querySelector('.at'), can = p.alive && q.alive; al.style.display = at.style.display = can ? '' : 'none'; if (can) { const mine = p.ally === i, few = s.players.filter(x => x.alive).length < 3; cls(al, 'on', mine); cls(al, 'ask', p.props >> i & 1); al.disabled = !mine && (few || p.ally >= 0); al.title = al.ariaLabel = mine ? 'Rompre l’alliance avec ' + nm(i) : p.props >> i & 1 ? 'Annuler la proposition' : 'Proposer une alliance à ' + nm(i); cls(at, 'on', p.rally.k === 2 && p.rally.x === i); at.title = at.ariaLabel = 'Attaquer ' + nm(i); } } });
+    const al = r.querySelector('.al'); if (al) { const at = r.querySelector('.at'), can = p.alive && q.alive; al.style.display = at.style.display = can ? '' : 'none'; if (can) { const mine = p.ally === i, few = s.players.filter(x => x.alive).length < 3; cls(al, 'on', mine); cls(al, 'ask', p.props >> i & 1); al.disabled = !mine && (few || p.ally >= 0); al.dataset.tip = al.ariaLabel = mine ? 'Rompre l’alliance avec ' + nm(i) : p.props >> i & 1 ? 'Annuler la proposition' : 'Proposer une alliance à ' + nm(i); cls(at, 'on', p.rally.k === 2 && p.rally.x === i); at.dataset.tip = at.ariaLabel = 'Attaquer ' + nm(i); } } });
   // les alliances des autres restent secrètes : on n'affiche que la sienne
   const z = s.zone, zb = $('zonebar'), ours = p && z.owner >= 0 && (z.owner === me || p.ally === z.owner), al = ours ? p.ally : -1; let zt = z.contested ? 'Mine disputée' : z.owner >= 0 ? 'Mine : ' + (al >= 0 ? 'toi et ' + nm(al) : nm(z.owner)) : z.cap >= 0 && z.prog ? (z.cap === me ? 'Tu captures la mine' : nm(z.cap) + ' capture la mine') : 'Mine d’or libre'; if (ours) { const v = F.zone(s.players[z.owner], s.tick, s.n); zt += ' · +' + fmt(al >= 0 ? v / 2 : v) + '/s' + (al >= 0 ? ' chacun' : ''); } txt(zb.lastChild, zt); zb.firstChild.style.transform = `scaleX(${z.prog / 100})`; zb.firstChild.style.background = z.owner >= 0 ? TEAM.COLORS[z.owner] : z.cap >= 0 ? TEAM.COLORS[z.cap] : '#fff';
   cls($('dock'), 'off', !p || !p.alive); $('shop').hidden = $('orders').hidden = $('gold').hidden = $('age').hidden = !p || !p.alive; if (!p || !p.alive) { $('asks').textContent = ''; return; }
   txt($('g-val'), fmt(p.gold)); txt($('g-inc'), '+' + F.income(s, me).toFixed(F.income(s, me) < 100 ? 1 : 0).replace('.', ',') + ' / s'); let pop = 0; unitCount = 0; for (const u of s.units) if (u.o === me) { pop += G.UNITS[u.t].pop; unitCount++; } for (const q of p.queue) pop += G.UNITS[q].pop; txt($('g-pop'), pop + '/' + F.cap(s.players));
   const at = $('age-track'); if (at.dataset.a !== String(p.age)) { at.dataset.a = p.age; at.innerHTML = '<b>' + G.AGES[p.age] + '</b>' + G.AGES.map((_, i) => `<i class="${i <= p.age ? 'on' : ''}"></i>`).join(''); $('b-age').innerHTML = p.age < G.LAST ? `<span>Vers ${G.AGES[p.age + 1]}<br><b class="cost">${fmt(F.ageCost(p))}</b></span>` : ''; $('b-age').hidden = p.age >= G.LAST; } if (p.age < G.LAST) { const f = Math.min(1, p.gold / F.ageCost(p)); $('b-age').style.setProperty('--f', f.toFixed(3)); cls($('b-age'), 'ok', f >= 1); }
   // file de production
-  const Q = $('queue'), qk = p.queue.join() + p.age + view.age0(p.age); if (Q.dataset.k !== qk) { Q.dataset.k = qk; Q.innerHTML = p.queue.map((t, i) => `<button data-q="${i}" title="Annuler"><img alt="${esc(G.UNITS[t].names[p.age])}" src="${view.portrait('u', t, p.age, me)}">${i ? '' : '<i></i>'}</button>`).join(''); } const qi = Q.querySelector('i'); if (qi) qi.style.transform = `scaleX(${p.qp.toFixed(2)})`;
+  const Q = $('queue'), qk = p.queue.join() + p.age + view.age0(p.age); if (Q.dataset.k !== qk) { Q.dataset.k = qk; Q.innerHTML = p.queue.map((t, i) => `<button data-q="${i}" data-tip="Annuler" aria-label="Annuler ${esc(G.UNITS[t].names[p.age])}"><img alt="${esc(G.UNITS[t].names[p.age])}" src="${view.portrait('u', t, p.age, me)}">${i ? '' : '<i></i>'}</button>`).join(''); } const qi = Q.querySelector('i'); if (qi) qi.style.transform = `scaleX(${p.qp.toFixed(2)})`;
   cards(p, pop);
   cls($('o-zone'), 'on', p.rally.k === 1); cls($('o-def'), 'on', p.rally.k === 0); const sp = $('o-sp'), cost = F.spCost(p); sp.firstChild.style.transform = `scaleY(${(p.spCd / G.SP_CD).toFixed(3)})`; cls(sp, 'ok', p.spCd <= 0 && p.gold >= cost); txt(sp.lastChild, G.SPECIALS[p.age].name + (p.spCd > 0 ? ' (' + p.spCd + ' s)' : ' · ' + fmt(cost)));
   // propositions d'alliance reçues
@@ -103,9 +103,9 @@ function cards(p, pop) {
   const key = tab + p.age + view.age0(p.age) + '|' + (tab === 'u' ? '' : tab === 'k' ? p.up.join() : p.tur.map(t => t ? t.type + ':' + t.lvl : '-').join()); const C = $('cards');
   if (key !== cardKey) {
     const sx = C.scrollLeft; cardKey = key; document.querySelectorAll('#tabs button').forEach(b => cls(b, 'on', b.dataset.t === tab));
-    if (tab === 'u') C.innerHTML = G.UNITS.map((u, t) => `<button class="card" data-a="t" data-v="${t}" title="${esc(u.role + ' : ' + u.desc)}. Vie ${Math.round(F.unitHp(p, t))}, ${t === 3 ? 'soin' : 'dégâts'} ${Math.round(F.unitDmg(p, t))}, place ${u.pop}"><img alt="" src="${view.portrait('u', t, p.age, me)}"><kbd>${t + 1}</kbd><span class="t"><b>${esc(u.names[p.age])}</b><span class="cost">${fmt(F.unitCost(p, t))}</span></span></button>`).join('');
-    else if (tab === 't') C.innerHTML = G.TURRETS.map((u, t) => `<button class="card" data-a="b" data-v="${t}" title="${esc(u.desc)}"><img alt="" src="${view.portrait('t', t, p.age, me)}"><kbd>${t + 1}</kbd><span class="t"><b>${esc(u.names[p.age])}</b><span class="cost">${fmt(F.turCost(p, t))}</span></span></button>`).join('') + p.tur.map((t, i) => t ? `<div class="ts full"><b>${esc(G.TURRETS[t.type].names[p.age])}<br>Niveau ${t.lvl}</b>` + (t.lvl < G.TUR_MAX ? `<button class="go" data-a="v" data-v="${i}">Améliorer<br><span class="cost">${fmt(F.turUpCost(p, t))}</span></button>` : '<span>Niveau max</span>') + `<button class="sell" data-a="x" data-v="${i}">Vendre</button></div>` : `<div class="ts">Emplacement libre</div>`).join('');
-    else C.innerHTML = G.UPS.map((u, k) => `<button class="card up" data-a="u" data-v="${k}" title="${esc(u.desc)}"><b>${u.name}</b><span class="lv">${p.up[k]}</span><small>${k === 3 ? '+' + (.6 * G.INC[p.age]).toFixed(1).replace('.', ',') + ' or / s' : esc(u.short)}</small>${p.up[k] < u.max ? `<span class="cost">${fmt(F.upCost(p, k))}</span>` : 'Max'}</button>`).join(''); cls(C, 'ups', tab === 'k'); C.scrollLeft = sx;
+    if (tab === 'u') C.innerHTML = G.UNITS.map((u, t) => `<button class="card" data-a="t" data-v="${t}"><img alt="" src="${view.portrait('u', t, p.age, me)}"><kbd>${t + 1}</kbd><span class="t"><b>${esc(u.names[p.age])}</b><span class="cost">${fmt(F.unitCost(p, t))}</span></span></button>`).join('');
+    else if (tab === 't') C.innerHTML = G.TURRETS.map((u, t) => `<button class="card" data-a="b" data-v="${t}"><img alt="" src="${view.portrait('t', t, p.age, me)}"><kbd>${t + 1}</kbd><span class="t"><b>${esc(u.names[p.age])}</b><span class="cost">${fmt(F.turCost(p, t))}</span></span></button>`).join('') + p.tur.map((t, i) => t ? `<div class="ts full"><b>${esc(G.TURRETS[t.type].names[p.age])}<br>Niveau ${t.lvl}</b>` + (t.lvl < G.TUR_MAX ? `<button class="go" data-a="v" data-v="${i}">Améliorer<br><span class="cost">${fmt(F.turUpCost(p, t))}</span></button>` : '<span>Niveau max</span>') + `<button class="sell" data-a="x" data-v="${i}">Vendre</button></div>` : `<div class="ts">Place libre</div>`).join('');
+    else C.innerHTML = G.UPS.map((u, k) => `<button class="card up" data-a="u" data-v="${k}"><b>${u.name}</b><span class="lv">${p.up[k]}</span><small>${k === 3 ? '+' + (.6 * G.INC[p.age]).toFixed(1).replace('.', ',') + ' or / s' : esc(u.short)}</small>${p.up[k] < u.max ? `<span class="cost">${fmt(F.upCost(p, k))}</span>` : 'Max'}</button>`).join(''); cls(C, 'ups', tab === 'k'); C.scrollLeft = sx;
   }
   for (const b of C.querySelectorAll('[data-a]')) { const v = +b.dataset.v, a = b.dataset.a; let ok = true; if (a === 't') ok = p.gold >= F.unitCost(p, v) && pop + G.UNITS[v].pop <= F.cap(S.players) && p.queue.length < G.QMAX; else if (a === 'b') ok = p.gold >= F.turCost(p, v) && p.tur.some(t => !t); else if (a === 'u') ok = p.up[v] < G.UPS[v].max && p.gold >= F.upCost(p, v); else if (a === 'v') ok = p.tur[v] && p.gold >= F.turUpCost(p, p.tur[v]); cls(b, 'no', !ok); }
 }
@@ -157,6 +157,28 @@ const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
 addEventListener('keydown', e => { if (view.menu || e.ctrlKey || e.metaKey) return; if (MOVE[e.code]) { keys.add(e.code); e.preventDefault(); return; } if (e.repeat || !$('modal').hidden) return; const d = /^(Digit|Numpad)([1-9])$/.exec(e.code); if (d) { const v = d[2] - 1, a = { u: 't', t: 'b', k: 'u' }[tab]; if (v < { u: 5, t: 3, k: G.UPS.length }[tab]) buy(a, v); } else if (e.code === 'Escape') { view.sel.clear(); aim = false; hint(''); cls($('o-sp'), 'aim', false); } else if (e.code === 'Space') { e.preventDefault(); if (me >= 0) { const b = view.world.map.bases[me]; view.focus(b.x, b.z); } } else if (e.code === 'Tab') { e.preventDefault(); tab = { u: 't', t: 'k', k: 'u' }[tab]; hud(); } else if (e.code === 'KeyR') power(); });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 
+/* ---------- Infobulles ---------- */
+const tip = $('tip'); let tipEl = null, tipXY = null, tipK = '';
+const stat = (ic, n, l) => `<span class="st ${ic}"><svg><use href="#i-${ic}"/></svg><b>${n}</b>${l}</span>`, num = v => Math.round(v).toLocaleString('fr-FR');
+function unitTip(p, t, age, f) { const h = F.unitHp(p, t, age); return `<h3>${esc(G.UNITS[t].names[age])}</h3><div>${stat('heart', f === undefined ? num(h) : num(Math.max(1, h * f)) + ' / ' + num(h), f === undefined ? 'vie' : '')}${stat(t === 3 ? 'plus' : 'sword', num(F.unitDmg(p, t, age)), t === 3 ? 'soin' : 'dégâts')}</div>`; }
+// troupe du champ de bataille sous la souris
+function unitAt(x, y) { let best = null, bd = 26; for (const v of view.u.values()) { const q = view.screen(v.x, v.y + 1.6, v.z); if (!q.ok) continue; const d = hyp(q.x - x, q.y - y); if (d < bd) { bd = d; best = v; } } return best; }
+function showTip() {
+  let h = '', x, y, below = false; const p = S && S.players[me];
+  if (tipEl && tipEl.isConnected && !view.menu) {
+    const r = tipEl.getBoundingClientRect(), a = tipEl.dataset.a, v = +tipEl.dataset.v; x = r.left + r.width / 2; y = (a ? $('shop').getBoundingClientRect().top : r.top) - 10; // au-dessus de la boutique, sans cacher les autres cartes
+    if (y < 120) { y = r.bottom + 10; below = true; }
+    if (tipEl.dataset.tip) h = `<p>${esc(tipEl.dataset.tip)}</p>`;
+    else if (p && a === 't') h = unitTip(p, v, p.age);
+    else if (p && a === 'b') h = `<h3>${esc(G.TURRETS[v].names[p.age])}</h3><div>${stat('sword', num(F.turDmg(p, { type: v, lvl: 1 })), 'dégâts')}</div><p>${esc(G.TURRETS[v].desc)}</p>`;
+    else if (a === 'u') h = `<h3>${esc(G.UPS[v].name)}</h3><p>${esc(G.UPS[v].desc)}</p>`;
+  } else if (tipXY && S && !view.menu && !drag && !aim) { const v = unitAt(tipXY.x, tipXY.y); if (v) { const q = view.screen(v.x, v.y + 4.4, v.z); x = q.x; y = q.y - 6; h = unitTip(S.players[v.o], v.t, v.age, v.hpF); } }
+  if (h !== tipK) { tipK = h; tip.innerHTML = h; } tip.hidden = !h; if (!h) return;
+  const w = tip.offsetWidth / 2 + 8, X = Math.max(w, Math.min(innerWidth - w, x)); cls(tip, 'below', below); tip.style.setProperty('--ax', (x - X).toFixed(1) + 'px'); tip.style.transform = `translate(${X.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${below ? '0' : '-100%'})`;
+}
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') { tipEl = tipXY = null; return; } const el = e.target.closest ? e.target.closest('#hud [data-tip],#cards [data-a=t],#cards [data-a=b],#cards [data-a=u]') : null; tipXY = e.target === cv ? { x: e.clientX, y: e.clientY } : null; if (el !== tipEl) { tipEl = el; showTip(); } });
+document.addEventListener('pointerleave', () => { tipEl = tipXY = null; });
+
 /* ---------- Mini-carte ---------- */
 const mc = $('mini'), mx = mc.getContext('2d'); let bg = null, mt = 0;
 const MK = m => (m.R + 30) / 160;
@@ -171,15 +193,18 @@ function mini() { if (!S || !bg) return; const k = MK(view.world.map), P = (x, z
 const mm = e => { if (!(e.buttons & 3) || !S) return; const r = mc.getBoundingClientRect(), k = MK(view.world.map) * 160 / (r.width / 2), u = (e.clientX - r.left - r.width / 2) * k, v = (e.clientY - r.top - r.height / 2) * k, c = Math.cos(-view.rot), s = Math.sin(-view.rot); const X = u * c - v * s, Z = u * s + v * c; if (e.buttons & 2) { if (e.type === 'pointerdown') order(X, Z); return; } view.focus(X, Z); }; mc.addEventListener('contextmenu', e => e.preventDefault()); mc.addEventListener('pointerdown', e => { mc.setPointerCapture(e.pointerId); mm(e); }); mc.addEventListener('pointermove', mm);
 
 /* ---------- Boucle ---------- */
-let lastT = 0, slow = 0, frames = 0;
+let lastT = 0, slow = 0, frames = 0, heavy = false;
 function loop(t) {
   requestAnimationFrame(loop); const raw = (t - lastT) / 1000; lastT = t; const dt = Math.min(.1, Math.max(.001, raw));
   if (demo) { demo.t += dt; let k = 0; while (demo.t > .05 && k++ < 3) { demo.t -= .05; demo.step(); if (demo.tick % 2 === 0) view.snap(G.decode(G.encode(demo)), .15); } for (const e of demo.events) if (e[1] === 'sp' && !e.seen) { e.seen = 1; view.special(e[2], e[3], e[4], e[5]); } if (demo.winner >= 0 && (demo.end = (demo.end || 0) + dt) > 5) startDemo(); }
   else if (S) { let x = 0, y = 0; for (const k of keys) { x += MOVE[k][0]; y += MOVE[k][1]; } if (x || y) pan(x * dt * 900, y * dt * 900); }
-  if (!view.world) return; view.frame(dt);
+  if (!view.world) return;
+  if (heavy) { heavy = false; view.lighter(); } // juste avant de dessiner, sinon l'écran clignote
+  view.frame(dt);
+  if (tipEl && !tipEl.isConnected) { const s = ['a', 'v'].map(k => tipEl.dataset[k] === undefined ? '' : `[data-${k}="${tipEl.dataset[k]}"]`).join(''); tipEl = s ? document.querySelector('#cards ' + s) : null; } showTip();
   if (S && !demo) { placeLabels(dt); if ((mt += dt) > .1) { mt = 0; mini(); } }
   // qualité adaptative : on baisse la résolution avant de perdre en fluidité
-  if (raw < 2 && !document.hidden) { slow += raw > .025 ? 1 : 0; if (++frames >= 50) { if (slow > 32) view.lighter(); slow = frames = 0; } }
+  if (raw < 2 && !document.hidden) { slow += raw > .025 ? 1 : 0; if (++frames >= 50) { if (slow > 32) heavy = true; slow = frames = 0; } }
 }
 const unveil = () => { $('load').style.opacity = 0; $('load').style.pointerEvents = 'none'; };
 // dans le Hub, pas de menu : on entre directement dans la partie de sa table

@@ -12,6 +12,8 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a12"/><circle cx="12" cy="11.2" r="10" fill="#ffd04a"/><circle cx="12" cy="11.2" r="7" fill="#f0ae26"/><path d="M12 6l1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4z" fill="#fff0b8"/></symbol>
 <symbol id="i-sword" viewBox="0 0 24 24"><path fill="currentColor" d="M21 2l-1 5-9.5 9.5 2 2-1.5 1.5-3-3L4.5 21 3 19.5 7 16 4 13l1.5-1.5 2 2L17 4z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21.500C5 16 2 12.500 2 8.300 2 5.200 4.400 3 7.200 3c2 0 3.700 1 4.800 2.800C13.100 4 14.800 3 16.800 3 19.600 3 22 5.200 22 8.300c0 4.200-3 7.700-10 13.200z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l9 3v6c0 6-4 9.5-9 11-5-1.5-9-5-9-11V5z"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path fill="currentColor" d="M5 2h2v20H5zM8 3h12l-3 4.5 3 4.5H8z"/></symbol>
 <symbol id="i-pact" viewBox="0 0 24 24"><path fill="currentColor" d="M1 7l5-2 5 2 2-1 4-1 6 3v7l-3 1-5 5c-1 1-2.5 1-3.5 0L4 14l-3-1zm9 3l-1 3 2 1 3-3 5 4 1-.5V9l-4-2-3 .7z"/></symbol>
@@ -70,6 +72,7 @@
     <div id="orders"><button id="o-zone"><svg><use href="#i-flag"/></svg>Mine</button><button id="o-def"><svg><use href="#i-shield"/></svg>Défendre</button><button id="o-sp"><i></i><svg><use href="#i-star"/></svg><span></span></button></div>
   </footer>
 </div>
+<div id="tip" role="tooltip" hidden></div>
 <div id="modal" hidden><div role="dialog" aria-modal="true"><h2></h2><p></p><div class="btns"></div></div></div>
 <div id="load">Chargement du champ de bataille…</div>
 <script src="three.min.js"></script>

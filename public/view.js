@@ -164,7 +164,7 @@ class View {
     if (this.extra) this.extra(); this.projectiles(dt); this.pn.update(dt); this.pa.update(dt);
     for (const k in this.troops) this.troops[k].flush(); for (const k in this.blds) this.blds[k].flush(); for (const k in this.shots) this.shots[k].flush(); this.plane.flush(); this.bones.needsUpdate = true;
     for (const q of [this.rings, this.bars]) { q.g.instanceCount = q.n; q.m.visible = q.n > 0; q.aP.needsUpdate = q.aC.needsUpdate = true; if (q.aM) q.aM.needsUpdate = true; }
-    { const sm = this.r.shadowMap; this.fr = (this.fr || 0) + 1; sm.autoUpdate = false; sm.needsUpdate = this.lv < 2 || this.fr % (this.lv < 4 ? 2 : 3) === 0; }
+    { const sm = this.r.shadowMap; this.fr = (this.fr || 0) + 1; sm.autoUpdate = false; sm.needsUpdate = this.lv < 2 || !this.sun.shadow.map || this.fr % (this.lv < 4 ? 2 : 3) === 0; }
     this.post.render(this.scene, this.cam);
   }
   units(dt, rt) {
