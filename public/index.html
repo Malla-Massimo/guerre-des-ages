@@ -26,7 +26,7 @@
 </defs></svg>
 
 <main id="home">
-  <div id="brand"><h1>Guerre <br>des âges</h1><p>Dix âges, de la massue au trou noir. Tiens la mine d’or, blinde ta base, trahis tes amis.</p></div>
+  <div id="brand"><h1>Guerre <br>des âges</h1><p>Dix âges, de la massue au trou noir. Tiens les mines d’or, blinde ta base, trahis tes amis.</p></div>
   <section id="panel">
     <div id="p-home">
       <label for="name">Ton pseudo</label><input id="name" maxlength="12" autocomplete="off" placeholder="Joueur">
@@ -47,10 +47,10 @@
     </div>
   </section>
   <details id="how" open><summary>Comment jouer</summary><ul>
-    <li><b>Clique</b> sur la carte pour envoyer ton armée : la mine, ta base, une base ennemie. Elle suit les routes et les ponts, et le tracé s’affiche. Un clic droit sur la mini-carte marche aussi.</li>
+    <li><b>Clique</b> sur la carte pour envoyer ton armée : une mine, ta base, une base ennemie. Elle suit les routes et les ponts, et le tracé s’affiche. Un clic droit sur la mini-carte marche aussi.</li>
     <li><b>Glisse</b> pour ne sélectionner que certaines troupes. Molette pour zoomer, ZQSD, flèches ou clic droit maintenu pour bouger la caméra.</li>
-    <li><b>La mine centrale</b> rapporte à un seul joueur, ou à deux alliés qui partagent.</li>
-    <li><b>Tuer et piller</b> rapporte de l’or. Raser une base donne en plus deux améliorations gratuites.</li>
+    <li><b>Chaque base a sa mine</b>, que les autres peuvent te prendre, et celle du centre rapporte un peu plus. Chaque mine en plus rapporte moins que la précédente. Deux alliés partagent leurs mines.</li>
+    <li><b>Tuer et piller</b> rapporte de l’or. Raser une base donne en plus deux améliorations gratuites. Si tu es en retard d’un âge ou plus, le suivant te coûte moins cher.</li>
     <li><b>Une alliance</b> compte deux joueurs et se rompt dès que l’un attaque l’autre. Elle reste secrète pour les autres.</li>
   </ul></details>
 </main>
@@ -63,13 +63,13 @@
     <div id="tools"><span id="clock">0:00</span><button id="b-snd" aria-label="Son"><svg><use href="#i-snd"/></svg></button><button id="b-pause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button><button id="b-exit" aria-label="Quitter"><svg><use href="#i-exit"/></svg></button></div>
   </header>
   <aside id="players"></aside>
-  <div id="zonebar"><i></i><span></span></div>
+  <div id="zonebar"></div>
   <div id="toasts" aria-live="polite"></div><div id="asks"></div>
   <div id="hint"></div>
   <footer id="dock">
     <canvas id="mini" width="320" height="320" aria-label="Mini-carte"></canvas>
     <div id="shop"><div id="queue"></div><nav id="tabs"><button data-t="u">Troupes</button><button data-t="t">Tourelles</button><button data-t="k">Améliorations</button></nav><div id="cards"></div></div>
-    <div id="orders"><button id="o-zone"><svg><use href="#i-flag"/></svg>Mine</button><button id="o-def"><svg><use href="#i-shield"/></svg>Défendre</button><button id="o-sp"><i></i><svg><use href="#i-star"/></svg><span></span></button></div>
+    <div id="orders"><button id="o-zone"><svg><use href="#i-flag"/></svg>Centre</button><button id="o-home"><svg><use href="#i-coin"/></svg>Ma mine</button><button id="o-def"><svg><use href="#i-shield"/></svg>Défendre</button><button id="o-sp"><i></i><svg><use href="#i-star"/></svg><span></span></button></div>
   </footer>
 </div>
 <div id="tip" role="tooltip" hidden></div>

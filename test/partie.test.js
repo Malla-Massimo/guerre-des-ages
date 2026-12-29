@@ -61,3 +61,9 @@ test("une troupe ennemie désignée est poursuivie et visée en priorité, pas u
   assert.ok(p.ordre("a", ["o", 3, 8, 0, null, v.id])); assert.equal(s.pick(u), v.id);
   s.players[i].ally = j; s.players[j].ally = i; p.ordre("a", ["o", 3, 8, 0, null, v.id]); assert.equal(u.ord.f, 0);
 });
+test("chaque base a sa mine, une mine de plus rapporte moins, et le retardataire paie son âge moins cher", () => {
+  const s = new G.Sim(3, [0, 0, 0].map(() => ({ bot: false }))); assert.deepEqual(s.mines.map((z) => z.owner), [-1, 0, 1, 2]);
+  const un = G.F.mines(s, 0); s.mines[2].owner = 0; const deux = G.F.mines(s, 0); assert.ok(deux > un && deux < 2 * un);
+  s.players[1].age = 3; s.step(); assert.ok(G.F.ageCost(s.players[0]) < 740); assert.equal(G.F.late(s.players[1]), 0);
+  const v = G.decode(G.encode(s)); assert.equal(v.mines[2].owner, 0); assert.equal(v.players[0].back, 3);
+});

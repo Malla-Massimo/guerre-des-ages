@@ -11,10 +11,10 @@ const CELL = 2.5, cache = {};
 
 function makeMap(n) {
   if (cache[n]) return cache[n];
-  const RB = [0, 0, 104, 106, 116, 130, 146, 166, 184][n], R = RB + 44, step = PI2 / n, a0 = Math.PI / 2, start = RB * .3, bridgeR = RB * .66;
+  const RB = [0, 0, 122, 124, 136, 152, 170, 190, 208][n], R = RB + 44, step = PI2 / n, a0 = Math.PI / 2, start = RB * .3, bridgeR = RB * .66;
   const at = (a, r) => ({ x: Math.cos(a) * r, z: Math.sin(a) * r });
-  const bases = [], bridges = [], peaks = [], roads = [], woods = [], sites = [], lakes = [];
-  const m = { n, RB, R, start, step, bases, bridges, peaks, roads, woods, sites, lakes, bridgeR };
+  const bases = [], bridges = [], peaks = [], roads = [], woods = [], sites = [], lakes = [], mines = [{ x: 0, z: 0, r: 13, base: -1 }]; // mine 0 au centre, puis une mine par base
+  const m = { n, RB, R, start, step, bases, bridges, peaks, roads, woods, sites, lakes, bridgeR, mines };
   m.mean = (r, k) => (.055 * Math.sin(r * .06 + 1) + .03 * Math.sin(r * .13)) * sm(start, start + 18, r) * Math.min(1, 5 / n);
   m.riverA = (r, k) => a0 + (k + .5) * step + m.mean(r, k);
   m.riverW = r => 2.6 + r * .014 + .5 * Math.sin(r * .21);
@@ -25,7 +25,7 @@ function makeMap(n) {
     // route principale en lacets, du portail à la mine
     const road = []; for (let k = 0; k <= 22; k++) { const t = k / 22, r = RB * (1 - t), s = Math.sin(t * Math.PI); road.push(at(a + Math.sin(t * 5.6) * .1 * s * Math.min(1, 4 / n) * (1 - t * .3), r)); } roads.push({ w: 2.7, p: road });
     // route circulaire par les ponts
-    const mid = road[8], ak = Math.atan2(mid.z, mid.x), ring = []; const next = a + step; for (let k = 0; k <= 18; k++) { const t = k / 18, off = Math.atan2(road[8].z, road[8].x) - a - PI2 * Math.round((Math.atan2(road[8].z, road[8].x) - a) / PI2); ring.push(at(a + off + step * t, bridgeR * (hyp(mid.x, mid.z) / bridgeR * (1 - Math.sin(t * Math.PI)) + Math.sin(t * Math.PI)))); } roads.push({ w: 2, p: ring });
+    const mid = road[8]; mines.push({ ...mid, r: 9.5, base: i, a }); const ak = Math.atan2(mid.z, mid.x), ring = []; const next = a + step; for (let k = 0; k <= 18; k++) { const t = k / 18, off = Math.atan2(road[8].z, road[8].x) - a - PI2 * Math.round((Math.atan2(road[8].z, road[8].x) - a) / PI2); ring.push(at(a + off + step * t, bridgeR * (hyp(mid.x, mid.z) / bridgeR * (1 - Math.sin(t * Math.PI)) + Math.sin(t * Math.PI)))); } roads.push({ w: 2, p: ring });
     // massif d'où naît la rivière, avec sa cascade
     const ra = a0 + (i + .5) * step, pr = Math.min(9.5, start * Math.sin(step / 2) * .42); peaks.push({ ...at(ra, start - pr * .55), r: pr, h: 9 + pr * .5, fall: ra });
     // crêtes qui bordent les couloirs
@@ -40,9 +40,10 @@ function makeMap(n) {
   }
   for (let k = 0; k < n; k++) { const a = m.riverA(bridgeR, k); bridges.push({ ...at(a, bridgeR), a }); }
   m.roadD = (x, z) => { let d = 1e9; for (const q of roads) { const p = q.p; for (let i = 1; i < p.length; i++) { const mx = (p[i].x + p[i - 1].x) / 2 - x, mz = (p[i].z + p[i - 1].z) / 2 - z; if (mx * mx + mz * mz > 1600 && d < 30) continue; const e = segD(x, z, p[i - 1], p[i]) - q.w; if (e < d) d = e; } } return d; };
+  m.mineD = (x, z) => { let d = 1e9; for (const q of mines) d = Math.min(d, hyp(x - q.x, z - q.z) - q.r); return d; };
   m.baseD = (x, z) => { let d = 1e9; for (const b of bases) d = Math.min(d, hyp(x - b.x, z - b.z)); return d; };
-  m.peakAt = (x, z) => { let h = 0; for (const p of peaks) { const d2 = (x - p.x) ** 2 + (z - p.z) ** 2; if (d2 < p.r * p.r * 1.7) { const d = Math.sqrt(d2) / p.r + (fbm(x * .11, z * .11, 3) - .5) * .55; h = Math.max(h, p.h * sm(1.12, .12, d)); } } return h; };
-  m.woodAt = (x, z) => { let w = 0; for (const f of woods) { const d2 = (x - f.x) ** 2 + (z - f.z) ** 2; if (d2 < f.r * f.r * 1.8) w = Math.max(w, 1 - Math.sqrt(d2) / f.r + (fbm(x * .07 + 5, z * .07, 2) - .5) * .8); } return w; };
+  m.peakAt = (x, z) => { let h = 0; for (let i = 1; i <= n; i++) if (hyp(x - mines[i].x, z - mines[i].z) < 14) return 0; for (const p of peaks) { const d2 = (x - p.x) ** 2 + (z - p.z) ** 2; if (d2 < p.r * p.r * 1.7) { const d = Math.sqrt(d2) / p.r + (fbm(x * .11, z * .11, 3) - .5) * .55; h = Math.max(h, p.h * sm(1.12, .12, d)); } } return h; };
+  m.woodAt = (x, z) => { let w = 0; for (let i = 1; i <= n; i++) if (hyp(x - mines[i].x, z - mines[i].z) < 12) return 0; for (const f of woods) { const d2 = (x - f.x) ** 2 + (z - f.z) ** 2; if (d2 < f.r * f.r * 1.8) w = Math.max(w, 1 - Math.sqrt(d2) / f.r + (fbm(x * .07 + 5, z * .07, 2) - .5) * .8); } return w; };
   m.lakeD = (x, z) => { let d = 99; for (const l of lakes) { const e = hyp(x - l.x, z - l.z) - l.r + (fbm(x * .1, z * .1 + 40, 2) - .5) * 5; if (e < d) d = e; } return d; };
   m.onBridge = (x, z) => { for (const b of bridges) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * Math.cos(b.a) + dz * Math.sin(b.a)) < 2.6 && Math.abs(-dx * Math.sin(b.a) + dz * Math.cos(b.a)) < 8) return true; } return false; };
   /* grille de navigation : coût par case, 0 = infranchissable */

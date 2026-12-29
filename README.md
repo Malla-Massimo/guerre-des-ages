@@ -1,6 +1,6 @@
 # Guerre des âges
 
-Stratégie en 3D de 1 à 8 joueurs, dans l'esprit d'Age of War : lève une armée, tiens la mine d'or, blinde ta base, allie-toi en secret et trahis au bon moment. Dix âges, de la préhistoire à l'ultra-futur. La dernière base debout gagne.
+Stratégie en 3D de 1 à 8 joueurs, dans l'esprit d'Age of War : lève une armée, tiens les mines d'or, blinde ta base, allie-toi en secret et trahis au bon moment. Dix âges, de la préhistoire à l'ultra-futur. La dernière base debout gagne.
 
 Le jeu est prêt pour [le Hub](https://github.com/KevinJordil/hub).
 
