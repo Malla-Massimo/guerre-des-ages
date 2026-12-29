@@ -10,7 +10,17 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const angD = (a, b) => { let d = b - a; d -= 6.283185 * Math.round(d / 6.283185); return d; };
 
-const PY = [2.3, 2.6, 2.6, 2.9, 2.6, 2.3, 2, 2, 2.1, 2.2], KS = 1.16, ROWS = 288;
+const PY = [2.3, 2.6, 2.6, 2.9, 2.6, 2.3, 2, 2, 2.1, 2.2], KS = 1.36, KH = [12.6, 10.8, 11.2, 14.6, 12.4, 12, 12.2, 13, 12.6, 12.4], ROWS = 288;
+/* vie des bases : [nature, x, y, z, cadence] dans le repère de la maquette, l'avant vers +z */
+const LIFE = [
+  [['f', 4.35, 3.7, -2.3, 3], ['f', -4.35, 3.7, -2.3, 3], ['f', 3.2, .7, 3, 2]],
+  [['f', 4.75, 3.2, -3.3, 2], ['f', -4.75, 3.2, -3.3, 2], ['f', 4.75, 3.2, 3.1, 2], ['f', -4.75, 3.2, 3.1, 2], ['f', 1.5, 1, 6.2, 2], ['f', -1.5, 1, 6.2, 2]],
+  [], [],
+  [['p', 7.1, 2.4, 2.4, 1], ['p', -7.2, 2.4, 2, 1], ['p', 3.8, 2.4, 7, 1], ['p', -3.9, 2.4, 6.9, 1], ['p', 4.2, 2.2, 2.6, .8], ['p', -4.2, 2.2, 2.6, .8]],
+  [['s', 3.4, 4.6, .35, .7], ['s', -3.4, 4.6, .35, .7]],
+  [['d', -2, 6.3, .55, 3.2], ['d', 2.25, 5.8, .45, 3.2], ['d', -1.75, 7, -2.9, 3.2], ['d', 1.9, 6.4, -2.9, 3.2]],
+  [], [['b', 0, 8.8, -.9, 5]], [['v', 0, 5.1, -.8, 7]]
+];
 const share = g => { const G2 = new T.InstancedBufferGeometry(); G2.index = g.index; for (const k in g.attributes) G2.setAttribute(k, g.attributes[k]); G2.boundingSphere = g.boundingSphere; G2.boundingBox = g.boundingBox; return G2; };
 const dynA = (n, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(T.DynamicDrawUsage); return a; };
 class Pool { // pièce rigide instanciée (bâtiments, projectiles)
@@ -54,10 +64,11 @@ class Particles {
   add(x, y, z, vx, vy, vz, life, s0, s1, c, a, g = 0, plus) { if (this.l.length >= this.max) this.l.shift(); this.l.push({ x, y, z, vx, vy, vz, t: 0, life, s0, s1, c, a, g, r: plus ? 0 : Math.random() * 6.28, sd: plus ? -1 : Math.random() }); }
   update(dt) { let n = 0; const L = this.l; for (let i = 0; i < L.length; i++) { const p = L[i]; p.t += dt; if (p.t >= p.life) continue; L[n] = p; p.vy -= p.g * dt; const d = 1 - Math.min(.9, 1.2 * dt); p.vx *= d; p.vz *= d; if (!p.g) p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const k = p.t / p.life; this.P.setXYZW(n, p.x, p.y, p.z, p.s0 + (p.s1 - p.s0) * Math.sqrt(k)); this.C.setXYZW(n, p.c.r, p.c.g, p.c.b, p.a * (k < .12 ? k / .12 : 1 - (k - .12) / .88)); this.S.setXY(n, p.r, p.sd); n++; } L.length = n; this.g.instanceCount = n; this.m.visible = n > 0; this.P.needsUpdate = this.C.needsUpdate = this.S.needsUpdate = true; }
 }
-const PC = { smoke: lin('#6d675f'), dark: lin('#33302e'), dust: lin('#b39a72'), fire: new T.Color(2.4, .75, .12), spark: new T.Color(3, 1.7, .5), flash: new T.Color(3, 2.2, 1.1), blue: new T.Color(.35, 1.7, 2.8), heal: new T.Color(.35, 2.2, .7), gold: new T.Color(2.4, 1.6, .3), white: lin('#f2efe6'), splash: lin('#dff5f5'), team: lin('#c9b48a'), fly: new T.Color(1.7, 2, .4), purple: new T.Color(1, .7, 2.6), red: new T.Color(2.8, .4, .25) };
+const PC = { petal: lin('#f6b9d0'), smoke: lin('#6d675f'), dark: lin('#33302e'), dust: lin('#b39a72'), fire: new T.Color(2.4, .75, .12), spark: new T.Color(3, 1.7, .5), flash: new T.Color(3, 2.2, 1.1), blue: new T.Color(.35, 1.7, 2.8), heal: new T.Color(.35, 2.2, .7), gold: new T.Color(2.4, 1.6, .3), white: lin('#f2efe6'), splash: lin('#dff5f5'), team: lin('#c9b48a'), fly: new T.Color(1.7, 2, .4), purple: new T.Color(1, .7, 2.6), red: new T.Color(2.8, .4, .25) };
 
 class View {
   constructor(canvas) {
+    this.KH = KH;
     const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' }); r.outputEncoding = T.LinearEncoding; r.toneMapping = T.NoToneMapping; this.post = new Post(r); this.post.sao = true; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(38, 1, 1, 1900); this.fogC = new T.Color(.45, .66, .84); this.scene.fog = new T.Fog(this.fogC, 260, 760);
     const s = this.sun = new T.DirectionalLight(new T.Color(1, .87, .66), 2.95); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -.0006; s.shadow.normalBias = .05; this.scene.add(s, s.target); this.hemi = new T.HemisphereLight(new T.Color(.62, .78, 1), new T.Color(.34, .34, .2), .6); this.scene.add(this.hemi);
@@ -157,7 +168,7 @@ class View {
   }
   castle(sx, sy) {
     if (!this.s) return -1; let best = -1, bd = 1e9;
-    this.s.players.forEach((p, i) => { if (!p.alive) return; const b = this.world.map.bases[i], a = this.screen(b.x, .4, b.z), t = this.screen(b.x, 9, b.z); if (!a.ok) return; const s = this.screen(b.x + Math.cos(this.rot) * 7, .4, b.z - Math.sin(this.rot) * 7), w = hyp(s.x - a.x, s.y - a.y); if (Math.abs(sx - a.x) < w && sy < a.y + w * .8 && sy > t.y - w * .15) { const d = hyp(sx - a.x, sy - a.y); if (d < bd) { bd = d; best = i; } } });
+    this.s.players.forEach((p, i) => { if (!p.alive) return; const b = this.world.map.bases[i], a = this.screen(b.x, .4, b.z), t = this.screen(b.x, KH[p.age] - 2.5, b.z); if (!a.ok) return; const s = this.screen(b.x + Math.cos(this.rot) * 8.6, .4, b.z - Math.sin(this.rot) * 8.6), w = hyp(s.x - a.x, s.y - a.y); if (Math.abs(sx - a.x) < w && sy < a.y + w * .8 && sy > t.y - w * .15) { const d = hyp(sx - a.x, sy - a.y); if (d < bd) { bd = d; best = i; } } });
     return best;
   }
   ring(x, z, r, c, a, m) { const R = this.rings; if (R.n >= R.max) return; R.aP.setXYZW(R.n, x, Math.max(m === 0 ? -9 : .45, this.world.ground(x, z)) + .09, z, r); R.aC.setXYZW(R.n, c.r, c.g, c.b, a); R.aM.setX(R.n, m); R.n++; }
@@ -227,14 +238,26 @@ class View {
   bld(k, age, lod) { age = this.age0(age); const q = k + age + lod; return this.blds[q] || (this.blds[q] = new Pool(this.scene, Fig.load.ready[age][k][lod], this.still, 32)); }
   buildings(dt, S) {
     const map = this.world.map; S.players.forEach((p, i) => {
-      const b = map.bases[i], ry = Math.atan2(Math.cos(b.inward), Math.sin(b.inward)), c = this.col(i), g = .32, cd = hyp(b.x - this.cam.position.x, b.z - this.cam.position.z), lod = cd > 150 ? 1 : 0; this.age[i] = Math.max(0, (this.age[i] || 0) - dt * .8); if (this.hidden(b.x, 4, b.z, 17)) { if (!p.alive) return; }
+      const b = map.bases[i], ry = Math.atan2(Math.cos(b.inward), Math.sin(b.inward)) + (i === this.me ? Math.PI : 0), c = this.col(i), g = .46, cd = hyp(b.x - this.cam.position.x, b.z - this.cam.position.z), lod = cd > [130, 115, 90, 60, 0][this.lv] ? 1 : 0; this.age[i] = Math.max(0, (this.age[i] || 0) - dt * .8); if (this.hidden(b.x, 4, b.z, 17)) { if (!p.alive) return; }
       if (!p.alive) { dm.position.set(b.x, g - .4, b.z); dm.rotation.set(.05, ry, .06); dm.scale.set(KS, KS * .3, KS); dm.updateMatrix(); this.bld('k', p.age, 1).put(dm.matrix, { r: .1, g: .09, b: .08 }); if (Math.random() < dt * 6) this.pn.add(b.x + (Math.random() - .5) * 9, 1.5, b.z + (Math.random() - .5) * 9, .6, 2.4, 0, 4, 1.4, 6, PC.dark, .45); if (Math.random() < dt * 6) this.pa.add(b.x + (Math.random() - .5) * 8, 1, b.z + (Math.random() - .5) * 8, 0, 1.8, 0, .7, 1.4, .3, PC.fire, .7); return; }
+      if (cd < 170 && this.lv < 4) this.alive(b, p, ry, g, dt * [1, 1, .7, .4][this.lv]);
       const pu = Math.sin(this.age[i] * 3.14) * .1; dm.position.set(b.x, g, b.z); dm.rotation.set(0, ry, 0); dm.scale.setScalar(KS * (1 + pu)); dm.updateMatrix(); this.bld('k', p.age, lod).put(dm.matrix, c, this.age[i] * .7);
       if (p.hpF < .7 && Math.random() < dt * (1 - p.hpF) * 12) { const a = i + Math.floor(Math.random() * 4) * 1.9, fx = b.x + Math.cos(a) * 4.4, fz = b.z + Math.sin(a) * 4.4; this.pn.add(fx, 4, fz, .8, 2.4, 0, 2.8, 1, 4.4, PC.dark, .5); this.pa.add(fx, 3.4, fz, 0, 1.8, 0, .6, 1.7, .3, PC.fire, .8); }
       p.tur.forEach((t, k) => { const q = b.slots[k]; if (!t) return; const id = i * 4 + k, h = this.th[id] || (this.th[id] = { h: Math.atan2(q.x - b.x, q.z - b.z), at: 0 }); h.at = Math.max(0, h.at - dt * 2.6); const L = this.where(t.tgt); if (L) h.h += angD(h.h, Math.atan2(L.x - q.x, L.z - q.z)) * (1 - Math.exp(-9 * dt)); const s = 1.05 + t.lvl * .055, y = this.world.vh(q.x, q.z) - .08; dm.position.set(q.x, y, q.z); dm.rotation.set(0, ry, 0); dm.scale.setScalar(s); dm.updateMatrix(); this.bld('p', p.age, lod).put(dm.matrix, c); const rec = h.at * h.at * .32; dm.position.set(q.x - Math.sin(h.h) * rec, y + PY[this.age0(p.age)] * s, q.z - Math.cos(h.h) * rec); dm.rotation.set(0, h.h, 0); dm.scale.setScalar(s * 1.18); dm.updateMatrix(); this.bld('h' + t.type, p.age, lod).put(dm.matrix, c); if (t.hpF < .985) this.bar(q.x, 7, q.z, t.hpF, c, 2.6); });
     });
     // itinéraire du dernier ordre : pastilles qui défilent le long du chemin réel
     const R = this.trailP; if (R) { R.t += dt; const a = Math.min(1, (R.d - R.t) * 1.2); if (a <= 0) this.trailP = null; else { let acc = -(M.shared.uTime.value * 5 % 3.4), n = 0; for (let i = 1; i < R.p.length && n < 140; i++) { const p = R.p[i - 1], q = R.p[i], l = hyp(q.x - p.x, q.z - p.z); if (l < .01) continue; while (acc + 3.4 <= l) { acc += 3.4; const k = acc / l; if (k >= 0) { this.ring(p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k, .42, R.c, a * .9, 3); n++; } } acc -= l; } } }
+  }
+  // feux, fumées, pétales et étincelles des bases (la maquette est vue en miroir, d'où -x)
+  alive(b, p, ry, g, dt) {
+    const c = Math.cos(ry) * KS, s = Math.sin(ry) * KS, R = Math.random;
+    for (const [k, X, Y, Z, n] of LIFE[p.age]) { if (R() > n * dt) continue; const x = b.x - X * c + Z * s, y = g + Y * KS, z = b.z + X * s + Z * c, j = () => (R() - .5);
+      if (k === 'f') { this.pa.add(x + j() * .3, y, z + j() * .3, j() * .4, 1.8, j() * .4, .8, .55, .1, PC.fire, .6); if (R() < .5) this.pn.add(x, y + .7, z, .5, 1.5, .1, 2.6, .5, 1.9, PC.smoke, .22); }
+      else if (k === 'd') this.pn.add(x + j() * .3, y, z + j() * .3, .9 + j() * .3, 2.3, .25, 4.2, .9, 4.4, PC.dark, .5);
+      else if (k === 's') this.pn.add(x, y, z, .4, 1.1, .1, 3, .3, 1.5, PC.white, .2);
+      else if (k === 'p') this.pn.add(x + j() * 3, y + R(), z + j() * 3, .7 + j(), -.55, .3 + j(), 3.4, .16, .14, PC.petal, .9);
+      else if (k === 'b') this.pa.add(x + j() * 1.4, y - 2 - R() * 2, z + j() * 1.4, 0, 2.4, 0, 1.3, .35, .05, PC.blue, .7);
+      else { const a = R() * 6.28, q = 2.6 + R(); this.pa.add(x + Math.cos(a) * q, y + j() * .8, z + Math.sin(a) * q, -Math.cos(a) * q * 1.6, .2, -Math.sin(a) * q * 1.6, 1.1, .4, .08, PC.purple, .7); } }
   }
   route(p, c) { this.trailP = { p, c: lin(c), t: 0, d: 4.5 }; }
   zone(S, dt, time) {

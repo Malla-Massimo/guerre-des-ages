@@ -2,22 +2,22 @@
 (function (root) {
 'use strict';
 const TPS = 20, DT = 1 / TPS;
-const AGES = ['Préhistoire', 'Égypte ancienne', 'Rome antique', 'Moyen Âge', 'Renaissance', 'Siècle des Lumières', 'Ère industrielle', 'Époque moderne', 'Futur', 'Ultra-futur'];
+const AGES = ['Préhistoire', 'Égypte ancienne', 'Rome antique', 'Moyen Âge', 'Japon féodal', 'Siècle des Lumières', 'Ère industrielle', 'Époque moderne', 'Futur', 'Ultra-futur'];
 const LAST = AGES.length - 1;
 const COST = [1, 1.5, 2.2, 3.3, 5, 7.5, 11, 17, 25, 38], STAT = [1, 1.27, 1.61, 2.05, 2.6, 3.3, 4.2, 5.3, 6.8, 8.6], INC = [1, 1.4, 1.95, 2.7, 3.8, 5.3, 7.4, 10.4, 14.5, 20];
 const AGECOST = [740, 1250, 2100, 3350, 5200, 8100, 12200, 18500, 27500];
 const LIGHT = 0, RANGED = 1, HEAVY = 2, PRIEST = 3, SIEGE = 4;
 const UNITS = [
-  { role: 'Infanterie', names: ['Guerrier à massue', 'Guerrier au khépesh', 'Légionnaire', 'Homme d’armes', 'Duelliste', 'Grenadier', 'Poilu', 'Fantassin', 'Cyber-lame', 'Lame quantique'], desc: 'Rapide et pas cher', cost: 8, hp: 68, dmg: 9.5, per: .8, range: 1.1, spd: 5.4, pop: 1, train: 1.1, r: .55, splash: 0 },
-  { role: 'Distance', names: ['Frondeur', 'Archer du Nil', 'Vélite', 'Archer', 'Mousquetaire', 'Fusilier', 'Tirailleur', 'Tireur d’élite', 'Blaster', 'Désintégrateur'], desc: 'Fragile, frappe de loin', cost: 14, hp: 43, dmg: 11.5, per: 1.2, range: 10, spd: 4.7, pop: 1, train: 1.6, r: .55, splash: 0 },
-  { role: 'Lourd', names: ['Mammouth', 'Char de guerre', 'Éléphant de guerre', 'Chevalier', 'Cuirassier', 'Hussard', 'Char à losange', 'Char d’assaut', 'Hoverchar', 'Marcheur titan'], desc: 'Encaisse et écrase', cost: 40, hp: 285, dmg: 26, per: 1.4, range: [1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 4.5, 5, 5.5, 6], spd: 4.3, pop: 2, train: 3.6, r: 1.25, splash: 0 },
-  { role: 'Prêtre', names: ['Chaman', 'Prêtre d’Anubis', 'Augure', 'Évêque', 'Aumônier', 'Savant', 'Infirmière', 'Médecin', 'Nano-prêtre', 'Archonte'], desc: 'Soigne les alliés proches', cost: 22, hp: 58, dmg: 17, per: 1, range: 8, spd: 4.7, pop: 1, train: 2.2, r: .55, splash: 0 },
-  { role: 'Siège', names: ['Lance-rocher', 'Bascule à blocs', 'Baliste', 'Catapulte', 'Bombarde', 'Canon de campagne', 'Obusier', 'Lance-missiles', 'Canon à plasma', 'Singularité'], desc: 'Triple dégâts aux bases', cost: 52, hp: 110, dmg: 40, per: 3, range: 16, spd: 3.3, pop: 2, train: 4.2, r: 1.2, splash: 2.2 }
+  { role: 'Infanterie', names: ['Guerrier à massue', 'Guerrier au khépesh', 'Légionnaire', 'Homme d’armes', 'Samouraï', 'Grenadier', 'Poilu', 'Fantassin', 'Cyber-lame', 'Lame quantique'], desc: 'Rapide et pas cher', cost: 8, hp: 68, dmg: 9.5, per: .8, range: 1.1, spd: 5.4, pop: 1, train: 1.1, r: .55, splash: 0 },
+  { role: 'Distance', names: ['Frondeur', 'Archer du Nil', 'Vélite', 'Archer', 'Arquebusier', 'Fusilier', 'Tirailleur', 'Tireur d’élite', 'Blaster', 'Désintégrateur'], desc: 'Fragile, frappe de loin', cost: 14, hp: 43, dmg: 11.5, per: 1.2, range: 10, spd: 4.7, pop: 1, train: 1.6, r: .55, splash: 0 },
+  { role: 'Lourd', names: ['Mammouth', 'Char de guerre', 'Éléphant de guerre', 'Chevalier', 'Samouraï à cheval', 'Hussard', 'Char à losange', 'Char d’assaut', 'Hoverchar', 'Marcheur titan'], desc: 'Encaisse et écrase', cost: 40, hp: 285, dmg: 26, per: 1.4, range: [1.6, 1.6, 1.6, 1.6, 1.6, 1.6, 4.5, 5, 5.5, 6], spd: 4.3, pop: 2, train: 3.6, r: 1.25, splash: 0 },
+  { role: 'Prêtre', names: ['Chaman', 'Prêtre d’Anubis', 'Augure', 'Évêque', 'Moine guérisseur', 'Savant', 'Infirmière', 'Médecin', 'Nano-prêtre', 'Archonte'], desc: 'Soigne les alliés proches', cost: 22, hp: 58, dmg: 17, per: 1, range: 8, spd: 4.7, pop: 1, train: 2.2, r: .55, splash: 0 },
+  { role: 'Siège', names: ['Lance-rocher', 'Bascule à blocs', 'Baliste', 'Catapulte', 'Canon de bronze', 'Canon de campagne', 'Obusier', 'Lance-missiles', 'Canon à plasma', 'Singularité'], desc: 'Triple dégâts aux bases', cost: 52, hp: 110, dmg: 40, per: 3, range: 16, spd: 3.3, pop: 2, train: 4.2, r: 1.2, splash: 2.2 }
 ];
 const TURRETS = [
-  { name: 'Tir rapide', names: ['Lance-pierres', 'Arc géant', 'Scorpion', 'Arbalète lourde', 'Couleuvrine', 'Orgue à feu', 'Mitrailleuse', 'Tourelle double', 'Laser', 'Prisme'], desc: 'Cible unique, cadence élevée', cost: 70, dmg: 13, per: .7, range: 15 },
+  { name: 'Tir rapide', names: ['Lance-pierres', 'Arc géant', 'Scorpion', 'Arbalète lourde', 'Arquebuse de rempart', 'Orgue à feu', 'Mitrailleuse', 'Tourelle double', 'Laser', 'Prisme'], desc: 'Cible unique, cadence élevée', cost: 70, dmg: 13, per: .7, range: 15 },
   { name: 'Mortier', names: ['Catapulte à os', 'Jarres de feu', 'Onagre', 'Trébuchet', 'Mortier de bronze', 'Obusier royal', 'Mortier lourd', 'Lance-roquettes', 'Canon ionique', 'Nova'], desc: 'Dégâts de zone, longue portée', cost: 130, dmg: 34, per: 2.6, range: 19, splash: 3.2 },
-  { name: 'Entrave', names: ['Totem de boue', 'Statue des sables', 'Tour à filets', 'Tour de poix', 'Fumigène', 'Brumisateur', 'Barbelés électriques', 'Tour cryo', 'Champ de stase', 'Puits de gravité'], desc: 'Ralentit les assaillants', cost: 90, dmg: 9, per: 1.2, range: 14, splash: 3.6, slow: 2.2 }
+  { name: 'Entrave', names: ['Totem de boue', 'Statue des sables', 'Tour à filets', 'Tour de poix', 'Tour à fumée', 'Brumisateur', 'Barbelés électriques', 'Tour cryo', 'Champ de stase', 'Puits de gravité'], desc: 'Ralentit les assaillants', cost: 90, dmg: 9, per: 1.2, range: 14, splash: 3.6, slow: 2.2 }
 ];
 const UPS = [
   { name: 'Armes', desc: '+10 % de dégâts des troupes', short: '+10 % dégâts', cost: 80, g: 1.42, max: 15 },
@@ -34,12 +34,12 @@ const SPECIALS = ['Pluie de météores', 'Nuée de sauterelles', 'Foudre de Jupi
 const SP_CD = 70, SP_R = 8.5, SP_DUR = 3.6, SP_COST = 60;
 const SUDDEN = 25;
 const SAVE = [.42, .5, .55]; // part du revenu que les bots gardent pour l'âge suivant
-const BOTGOLD = [.75, 1.12, 1.28]; // revenu des bots : facile, normal, difficile
+const BOTGOLD = [.75, 1.2, 1.3]; // revenu des bots : facile, normal, difficile
 const MINE_K = [1, .75, .55, .4, .3, .25, .2, .2, .2]; // rendement de la 1re, 2e, 3e mine…
 const CATCH = .12, CATCH_MAX = .48; // remise sur l'âge suivant par âge de retard
 const RETARGET = 6; // distance à laquelle un tir se reporte sur un voisin quand sa cible vient de tomber
 const BOUNTY = 1; // part du prix d'une troupe gagnée par celui qui l'abat
-const SLOTS = 4, BASE_R = 7, TUR_R = 1.5, TUR_MAX = 6, QMAX = 8;
+const SLOTS = 4, BASE_R = 8.4, TUR_R = 1.5, TUR_MAX = 6, QMAX = 8;
 const BT = 60000; // identifiants de cible des bâtiments
 const POPCAP = [0, 0, 30, 28, 26, 24, 22, 20, 18];
 
@@ -142,7 +142,7 @@ class Sim {
   spawn(i, t) {
     const p = this.players[i], b = this.map.bases[i], s = (Math.random() - .5) * 3;
     while (this.byId.has(this.nextId)) this.nextId = this.nextId % 59998 + 1;
-    const u = { id: this.nextId, o: i, t, age: p.age, hpF: 1, x: b.x + Math.cos(b.inward) * 8.6 - Math.sin(b.inward) * s, z: b.z + Math.sin(b.inward) * 8.6 + Math.cos(b.inward) * s, ord: p.rally, tgt: 0, cd: .3, shot: 0, mv: 0, slow: 0, calm: true, dead: false, dx: 0, dz: 0, px: undefined, pz: undefined, st: 0, sAt: -9 };
+    const u = { id: this.nextId, o: i, t, age: p.age, hpF: 1, x: b.x + Math.cos(b.inward) * 10 - Math.sin(b.inward) * s, z: b.z + Math.sin(b.inward) * 10 + Math.cos(b.inward) * s, ord: p.rally, tgt: 0, cd: .3, shot: 0, mv: 0, slow: 0, calm: true, dead: false, dx: 0, dz: 0, px: undefined, pz: undefined, st: 0, sAt: -9 };
     this.nextId = this.nextId % 59998 + 1; this.units.push(u); this.byId.set(u.id, u); return u;
   }
   // cible -> position, rayon
@@ -263,7 +263,7 @@ class Sim {
       const b = this.map.bases[i];
       for (let s = 0; s <= SLOTS; s++) {
         const tu = s < SLOTS ? p.tur[s] : p; if (!tu) continue; if ((tu.cd -= DT) > 0) continue;
-        const pos = s < SLOTS ? b.slots[s] : b, def = s < SLOTS ? TURRETS[tu.type] : null, rng = def ? F.turRange(p, tu) : 15;
+        const pos = s < SLOTS ? b.slots[s] : b, def = s < SLOTS ? TURRETS[tu.type] : null, rng = def ? F.turRange(p, tu) : 16.5;
         let best = null, bd = rng; for (const u of this.units) if (!u.dead && this.hostile(i, u.o)) { let d = hyp(u.x - pos.x, u.z - pos.z) - UNITS[u.t].r; if (def && def.slow && u.slow > .5) d += 5; if (d < bd) { bd = d; best = u; } }
         if (!best) { tu.tgt = 0; tu.cd = .2; continue; }
         tu.tgt = best.id; tu.shot = tu.shot + 1 & 3; tu.cd = (def ? def.per : 1) / F.rate(p);
