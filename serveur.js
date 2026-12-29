@@ -44,6 +44,7 @@ new WebSocketServer({ server: http, maxPayload: 8192 }).on("connection", (ws) =>
       partie = parties.get(cle); partie.entrer(moi, m.nom, envoyer, t);
     } else if (m?.t === "c" && partie) partie.ordre(moi, m.c);
     else if (m?.t === "encore" && partie) partie.encore(moi, t);
+    else if (m?.t === "regler" && partie) partie.regler(moi, m, t);
   });
   ws.on("close", () => partie?.sortir(moi, envoyer, Date.now()));
 }).on("connection", function () { this.battre ??= setInterval(() => { for (const c of this.clients) { if (!c.vivant) c.terminate(); else { c.vivant = false; c.ping(); } } }, 10_000); });

@@ -17,7 +17,7 @@ h1,h2{font-family:var(--disp);font-weight:400;margin:0}
 h1{font-size:clamp(52px,9vw,118px);line-height:.86;color:#fff;text-shadow:0 .035em 0 #17324a,0 .07em 0 #17324a,0 .12em .25em rgba(16,38,54,.5)}
 #brand p{max-width:26em;font-size:18px;color:#fff;text-shadow:0 1px 3px #17324a,0 0 14px rgba(23,50,74,.8);margin:20px 0 0}
 #panel{grid-area:p;background:var(--pan);border-radius:18px;padding:22px;box-shadow:0 6px 0 #14201a,0 22px 50px rgba(10,30,30,.45);align-self:center}
-#panel h2{font-size:21px;margin:14px 0 8px}#p-lobby h2{margin-top:0}
+#panel h2{font-size:21px;margin:14px 0 8px}#p-lobby h2{margin-top:0}#lob-host,#lob-wait{margin:0 0 14px}
 label{display:block;margin-bottom:5px;color:var(--dim)}
 input{width:100%;height:46px;border-radius:10px;border:2px solid var(--line);background:#16221a;color:var(--cream);font:700 17px Nunito,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;flex-wrap:wrap}

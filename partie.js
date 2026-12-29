@@ -21,7 +21,11 @@ export class Partie {
   gens = new Map(); sim = null; places = []; numero = 0; tombes = []; classee = false;
   debut = null; vide = null; reste = 0; avant = 0; dits = 0;
 
+  /** Dans le Hub, l'hôte règle la partie ici avant de la lancer. Sans hôte annoncé, elle part dès que tout le monde est là. */
+  hote = null; dit = "";
+
   constructor(reglages = {}) {
+    if (typeof reglages.hote === "string" && reglages.hote) this.hote = reglages.hote.slice(0, 40);
     this.taille = entre(reglages.places, 0, 8, 4); this.niveau = entre(reglages.bots, 0, 2, 1);
     // Ceux que le hub annonce à la table : leur base leur est réservée, même si leur page charge encore.
     for (const j of (Array.isArray(reglages.joueurs) ? reglages.joueurs : []).slice(0, 8)) if (typeof j?.id === "string" && j.id) this.gens.set(j.id.slice(0, 40), { id: j.id.slice(0, 40), nom: nomPropre(j.nom), envoyer: null, parti: 0 });
@@ -46,8 +50,22 @@ export class Partie {
   }
   essayer(t) {
     if (this.sim || !this.la.length) return;
+    if (this.hote) return this.salon(t);
     if (this.la.length === this.gens.size || t >= this.debut) this.lancer(t);
     else this.tous({ t: "attente", ici: this.la.length, total: this.gens.size });
+  }
+  /** L'hôte ; s'il ne vient pas ou s'en va, le premier présent le remplace. */
+  chef(t) { return this.gens.get(this.hote)?.envoyer || (!this.gens.get(this.hote)?.parti && t < this.debut) ? this.hote : this.la[0]?.id; }
+  salon(t) {
+    const bases = Math.max(2, this.taille, Math.min(8, this.la.length)), m = { t: "salon", chef: this.chef(t), bases, bots: this.niveau, gens: [...this.gens.values()].slice(0, 8).map((g) => [g.nom, g.id, !!g.envoyer]) }, dit = JSON.stringify([m, this.la.length]);
+    if (dit !== this.dit) { this.dit = dit; this.tous(m); }
+  }
+  /** Les réglages de l'hôte. Une fois la partie gagnée, y revenir ramène tout le monde au salon. */
+  regler(id, m, t) {
+    if (!this.hote || this.chef(t) !== id || (this.sim && this.sim.winner < 0)) return;
+    if (this.sim) { this.sim = null; this.places = []; for (const [k, g] of this.gens) if (!g.envoyer) this.gens.delete(k); this.dit = ""; }
+    this.taille = entre(m.bases, 2, 8, this.taille); this.niveau = entre(m.bots, 0, 2, this.niveau);
+    if (m.lancer === true) this.lancer(t); else this.salon(t);
   }
   lancer(t) {
     // Les présents d'abord ; les absents gardent leur base s'il reste de la place.

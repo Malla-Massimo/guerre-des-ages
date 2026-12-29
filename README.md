@@ -8,7 +8,7 @@ Le jeu est prêt pour [le Hub](https://github.com/KevinJordil/hub).
 
 L'admin du Hub ouvre « Admin », « Gérer les jeux », colle l'adresse de ce dépôt et clique sur « Ajouter ce jeu ». Si le dépôt est privé, le compte GitHub du serveur doit y avoir accès.
 
-À la table, l'hôte choisit le nombre de bases (les bots complètent) et le niveau des bots.
+En arrivant dans le jeu, l'hôte choisit le nombre de bases (les bots complètent) et le niveau des bots, puis il lance la partie.
 
 ## Développer
 

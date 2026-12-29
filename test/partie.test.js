@@ -67,3 +67,10 @@ test("chaque base a sa mine, une mine de plus rapporte moins, et le retardataire
   s.players[1].age = 3; s.step(); assert.ok(G.F.ageCost(s.players[0]) < 740); assert.equal(G.F.late(s.players[1]), 0);
   const v = G.decode(G.encode(s)); assert.equal(v.mines[2].owner, 0); assert.equal(v.players[0].back, 3);
 });
+test("dans le Hub, l'hôte règle la partie, les autres voient ses choix, et lui seul la lance", () => {
+  const p = new Partie({ joueurs: table("a", "b"), hote: "a" }), b = ami(p, "b"); assert.equal(b.dernier("salon").chef, "a", "l'hôte charge encore : on l'attend"); const a = ami(p, "a");
+  p.regler("b", { bases: 8, lancer: true }, 0); assert.equal(p.sim, null); p.regler("a", { bases: 5, bots: 2 }, 0); assert.deepEqual([b.dernier("salon").bases, b.dernier("salon").bots], [5, 2]);
+  passer(p, 0, 60_000); assert.equal(p.sim, null, "rien ne part tout seul"); const recus = b.recus.length; passer(p, 60_000, 61_000); assert.equal(b.recus.length, recus, "rien de neuf, rien à dire");
+  p.regler("a", { bases: "zut", bots: 9, lancer: true }, 61_000); assert.equal(b.dernier("debut").n, 5); p.regler("a", {}, 61_100); assert.ok(p.sim, "pas en pleine partie");
+  p.sim.winner = a.me; p.regler("a", {}, 62_000); assert.equal(p.sim, null); assert.equal(b.recus.at(-1).t, "salon"); a.sortir(62_100); assert.equal(b.dernier("salon").chef, "b", "l'hôte est parti : un autre le remplace");
+});
