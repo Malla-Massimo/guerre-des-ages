@@ -35,4 +35,6 @@ PORT=3000 npm start      # http://localhost:3000 : le jeu seul, contre des bots
 
 La simulation tourne sur le serveur. Après une coupure, un bot joue à la place du joueur jusqu'à son retour. Si tout le monde part, la partie se met en pause pendant 15 minutes.
 
+Le serveur ne croit rien de ce qu'envoie un navigateur. Tout le monde voit l'identifiant des autres : pour retrouver sa base, il faut aussi la clé secrète que la page a tirée au sort en entrant. Chacun ne reçoit que son propre or, sa file et ses ordres. Les connexions et les parties sont limitées, en tout et par adresse (en haut de `serveur.js`).
+
 Polices Lilita One et Nunito, licence OFL (dans `public/polices/`). Three.js, licence MIT.

@@ -4,20 +4,23 @@ import "./public/sim.js";
 
 export const G = globalThis.GameCore;
 const BOTS = ["Grokk", "Morgane", "Aramis", "Tessa", "Nexus", "Brunhild", "Zéphyr", "Odalric"];
-const PAS = 1000 / G.TPS;
+const PAS = 1000 / G.TPS, RIEN = { k: 0, x: 0, z: 0 };
 export const DELAIS = {
   attente: 25_000, // on n'attend pas les retardataires plus longtemps : un bot garde leur base
   bot: 9_000,      // après une coupure, un bot prend le relais
   menage: 15 * 60_000, // plus personne : la partie est en pause, puis oubliée (comme dans le hub)
 };
+const GENS_MAX = 40; // joueurs et spectateurs
 /** Ces événements ne regardent que les deux joueurs concernés : les alliances sont secrètes. */
 const SECRETS = new Set(["ally", "betray", "end", "prop"]);
 
-export const nomPropre = (s) => Array.from(String(s ?? "").replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, "").trim()).slice(0, 16).join("") || "Joueur";
-const entre = (v, a, b, sinon) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : sinon; };
+/** Un texte venu d'un navigateur : tout autre chose devient vide (String() lève une erreur sur certains objets). */
+export const texte = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+export const nomPropre = (s) => Array.from(texte(s, 200).replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, "").trim()).slice(0, 16).join("") || "Joueur";
+const entre = (v, a, b, sinon) => { const n = typeof v === "object" ? NaN : Math.trunc(Number(v)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : sinon; };
 
 export class Partie {
-  /** gens : id -> { id, nom, envoyer (null si absent), parti } */
+  /** gens : id -> { id, nom, cle (secrète, vide tant qu'il n'est pas venu), envoyer (null si absent), parti } */
   gens = new Map(); sim = null; places = []; numero = 0; tombes = []; classee = false;
   debut = null; vide = null; reste = 0; avant = 0; dits = 0;
 
@@ -33,19 +36,24 @@ export class Partie {
   get la() { return [...this.gens.values()].filter((g) => g.envoyer); }
   tous(m) { for (const g of this.la) g.envoyer(m); }
 
-  entrer(id, nom, envoyer, t) {
+  /** Faux si la place est à quelqu'un d'autre (tout le monde voit les id : c'est la clé qui prouve que c'est lui), ou s'il y a trop de monde. */
+  entrer(id, nom, envoyer, t, cle = "") {
     let g = this.gens.get(id);
+    if (g?.cle !== undefined && g.cle !== cle) return false;
+    if (!g && this.la.length >= GENS_MAX) return false;
     if (!g) this.gens.set(id, (g = { id }));
-    g.nom = nomPropre(nom); g.envoyer = envoyer; g.parti = 0; this.vide = null;
-    if (!this.sim) { this.debut ??= t + DELAIS.attente; this.essayer(t); return; }
+    g.cle = cle; g.nom = nomPropre(nom); g.envoyer = envoyer; g.parti = 0; this.vide = null;
+    if (!this.sim) { this.debut ??= t + DELAIS.attente; this.essayer(t); return true; }
     let i = this.places.findIndex((p) => p.id === id);
     if (i < 0) i = this.places.findIndex((p, k) => !p.id && this.sim.players[k].alive); // il prend la base d'un bot
     if (i >= 0) { this.places[i] = { id, nom: g.nom }; this.sim.players[i].bot = false; }
     this.annoncer(g); this.tous({ t: "noms", N: this.noms() });
+    return true;
   }
   sortir(id, envoyer, t) {
     const g = this.gens.get(id); if (!g || g.envoyer !== envoyer) return;
     g.envoyer = null; g.parti = t;
+    if (this.sim && !this.places.some((p) => p.id === id)) this.gens.delete(id); // il ne faisait que regarder
     if (!this.la.length) this.vide = t; else if (!this.sim) this.essayer(t);
   }
   essayer(t) {
@@ -100,10 +108,10 @@ export class Partie {
     for (const g of this.la) { if (neufs) g.envoyer({ t: "e", E: this.evenements(g.id) }); g.envoyer(this.instantane(g.id), true); }
   }
   evenements(id) { const i = this.places.findIndex((p) => p.id === id); return this.sim.events.filter((e) => !SECRETS.has(e[1]) || e[2] === i || e[3] === i); }
-  /** Chacun ne reçoit que ses propres alliances et propositions, pour qu'on ne puisse pas tricher en regardant le réseau. */
+  /** Chacun ne reçoit que ses propres alliances et propositions, et ni l'or, ni la file, ni les ordres des autres, pour qu'on ne puisse pas tricher en regardant le réseau. */
   instantane(id) {
     const i = this.places.findIndex((p) => p.id === id), s = this.sim, moi = i >= 0 ? 1 << i : 0;
-    return G.encode({ n: s.n, tick: s.tick, winner: s.winner, mines: s.mines, units: s.units, players: s.players.map((p, k) => (k === i ? p : { ...p, ally: i >= 0 && p.ally === i ? i : -1, props: p.props & moi })) });
+    return G.encode({ n: s.n, tick: s.tick, winner: s.winner, mines: s.mines, units: s.units, players: s.players.map((p, k) => (k === i ? p : { ...p, gold: 0, queue: [], qp: 0, spCd: 0, rally: RIEN, ally: i >= 0 && p.ally === i ? i : -1, props: p.props & moi })) });
   }
   /** Le classement part dès qu'il ne peut plus changer : une seule base debout, ou plus aucun joueur en vie. */
   classer() {

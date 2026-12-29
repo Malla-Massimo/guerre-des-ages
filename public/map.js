@@ -62,7 +62,7 @@ function makeMap(n) {
   m.field = (x, z) => {
     const f = m.free(x, z), s = idx(f.x, f.z), hit = F.get(s); if (hit) { F.delete(s); F.set(s, hit); return hit; }
     const D = new Float32Array(N * N).fill(1e9), Q = []; D[s] = 0; (Q[0] = []).push(s);
-    for (let b = 0; b < Q.length; b++) { const L = Q[b]; if (!L) continue; for (let q = 0; q < L.length; q++) { const c = L[q], d = D[c]; if (Math.floor(d * 2) < b) continue; const ci = c % N, cj = (c - ci) / N; for (const [ox, oz, w] of NB) { const i = ci + ox, j = cj + oz; if (i < 0 || j < 0 || i >= N || j >= N) continue; const t = j * N + i, k = cost[t]; if (!k || ox && oz && (!cost[cj * N + i] || !cost[j * N + ci])) continue; const nd = d + w * (k + cost[c]) * .5; if (nd < D[t] - 1e-4) { D[t] = nd; const nb = Math.floor(nd * 2); (Q[nb] || (Q[nb] = [])).push(t); } } } }
+    for (let b = 0; b < Q.length; b++) { const L = Q[b]; if (!L) continue; for (let q = 0; q < L.length; q++) { const c = L[q], d = D[c]; if (Math.floor(d * 2) < b) continue; const ci = c % N, cj = (c - ci) / N; for (let v = 0; v < 8; v++) { const ox = NB[v][0], oz = NB[v][1], w = NB[v][2], i = ci + ox, j = cj + oz; if (i < 0 || j < 0 || i >= N || j >= N) continue; const t = j * N + i, k = cost[t]; if (!k || ox && oz && (!cost[cj * N + i] || !cost[j * N + ci])) continue; const nd = d + w * (k + cost[c]) * .5; if (nd < D[t] - 1e-4) { D[t] = nd; const nb = Math.floor(nd * 2); (Q[nb] || (Q[nb] = [])).push(t); } } } }
     F.set(s, D); if (F.size > 40) F.delete(F.keys().next().value); return D;
   };
   // direction à suivre : meilleure case voisine à portée de vue
