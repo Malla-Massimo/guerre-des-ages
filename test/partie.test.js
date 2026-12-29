@@ -82,3 +82,22 @@ test("un joueur qui envoie chaque troupe ailleurs ne fait pas calculer un itiné
   try { for (let i = 0; i < 40; i++) { T.forEach((u, k) => s.cmd(0, ["o", 3, Math.cos(i + k) * 120, Math.sin(i + k) * 120, [u.id]])); s.step(); } } finally { s.map.field = vrai; }
   assert.ok(calculs > 0 && calculs <= 8, calculs + " calculs en 2 secondes"); assert.ok(T.some((u) => u.mv));
 });
+test("un tir dont la cible vient de tomber se reporte sur l'ennemi voisin", () => {
+  const s = new G.Sim(2, [{ bot: false }, { bot: false }]), a = s.spawn(0, 1), b = s.spawn(1, 0), c = s.spawn(1, 0);
+  Object.assign(a, { x: 0, z: 0 }); Object.assign(b, { x: 8, z: 0 }); Object.assign(c, { x: 10, z: 0 });
+  s.shoot(a, s.loc(b.id), b.id, { dmg: 5, by: 0, speed: 38, splash: 0, sk: 0, bMul: 1 }); s.hurt(b.id, 1e6, 0);
+  s.land(s.hits[0]); assert.ok(b.dead && c.hpF < 1);
+});
+test("une troupe ennemie désignée est poursuivie et visée en priorité, pas une alliée", () => {
+  const p = new Partie({ places: "3", joueurs: table("a", "b", "c") }), a = ami(p, "a"); ami(p, "b"); ami(p, "c");
+  const s = p.sim, i = a.me, j = (i + 1) % 3, u = s.spawn(i, 1), v = s.spawn(j, 0), w = s.spawn(j, 0);
+  Object.assign(u, { x: 0, z: 0 }); Object.assign(w, { x: 4, z: 0 }); Object.assign(v, { x: 8, z: 0 });
+  assert.ok(p.ordre("a", ["o", 3, 8, 0, null, v.id])); assert.equal(s.pick(u), v.id);
+  s.players[i].ally = j; s.players[j].ally = i; p.ordre("a", ["o", 3, 8, 0, null, v.id]); assert.equal(u.ord.f, 0);
+});
+test("chaque base a sa mine, une mine de plus rapporte moins, et le retardataire paie son âge moins cher", () => {
+  const s = new G.Sim(3, [0, 0, 0].map(() => ({ bot: false }))); assert.deepEqual(s.mines.map((z) => z.owner), [-1, 0, 1, 2]);
+  const un = G.F.mines(s, 0); s.mines[2].owner = 0; const deux = G.F.mines(s, 0); assert.ok(deux > un && deux < 2 * un);
+  s.players[1].age = 3; s.step(); assert.ok(G.F.ageCost(s.players[0]) < 740); assert.equal(G.F.late(s.players[1]), 0);
+  const v = G.decode(G.encode(s)); assert.equal(v.mines[2].owner, 0); assert.equal(v.players[0].back, 3);
+});

@@ -93,7 +93,7 @@ export class Partie {
   /** Chacun ne reçoit que ses propres alliances et propositions, et ni l'or, ni la file, ni les ordres des autres, pour qu'on ne puisse pas tricher en regardant le réseau. */
   instantane(id) {
     const i = this.places.findIndex((p) => p.id === id), s = this.sim, moi = i >= 0 ? 1 << i : 0;
-    return G.encode({ n: s.n, tick: s.tick, winner: s.winner, zone: s.zone, units: s.units, players: s.players.map((p, k) => (k === i ? p : { ...p, gold: 0, queue: [], qp: 0, spCd: 0, rally: RIEN, ally: i >= 0 && p.ally === i ? i : -1, props: p.props & moi })) });
+    return G.encode({ n: s.n, tick: s.tick, winner: s.winner, mines: s.mines, units: s.units, players: s.players.map((p, k) => (k === i ? p : { ...p, gold: 0, queue: [], qp: 0, spCd: 0, rally: RIEN, ally: i >= 0 && p.ally === i ? i : -1, props: p.props & moi })) });
   }
   /** Le classement part dès qu'il ne peut plus changer : une seule base debout, ou plus aucun joueur en vie. */
   classer() {

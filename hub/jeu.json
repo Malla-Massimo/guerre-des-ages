@@ -1,6 +1,6 @@
 {
   "nom": "Guerre des âges",
-  "description": "De la préhistoire à l'ultra-futur : lève une armée, tiens la mine d'or, blinde ta base et trahis tes alliés. La dernière base debout gagne.",
+  "description": "De la préhistoire à l'ultra-futur : lève une armée, tiens les mines d'or, blinde ta base et trahis tes alliés. La dernière base debout gagne.",
   "couleur": "#e2453c",
   "duree": "20 à 30 min",
   "joueurs": { "min": 1, "max": 8 },
