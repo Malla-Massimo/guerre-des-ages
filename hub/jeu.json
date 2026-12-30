@@ -2,9 +2,33 @@
   "nom": "Guerre des âges",
   "description": "De la préhistoire à l'ultra-futur : lève une armée, tiens les mines d'or, blinde ta base et trahis tes alliés. La dernière base debout gagne.",
   "couleur": "#e2453c",
-  "duree": "20 à 30 min",
-  "joueurs": { "min": 1, "max": 8 },
+  "duree": { "min": 20, "max": 30 },
+  "joueurs": { "min": 1, "max": 8, "ideal": { "min": 3, "max": 6 }, "robots": true },
+  "niveau": "moyen",
+  "genres": ["stratégie", "combat"],
+  "camps": "chacun",
+  "ecran": "chacun",
+  "telephone": true,
   "enCours": true,
+  "but": "Être la dernière base debout.",
+  "regles": [
+    "Achète des troupes, puis clique sur la carte pour les envoyer. Elles suivent les routes et les ponts.",
+    "Chaque base a sa mine d'or, que les autres peuvent prendre. Celle du centre rapporte un peu plus.",
+    "Chaque ennemi tué rapporte de l'or. Raser une base donne en plus deux améliorations gratuites.",
+    "Protège ta base avec des tourelles, et change d'âge pour avoir des troupes plus fortes. En retard, l'âge suivant coûte moins cher.",
+    "Une alliance se fait à deux, reste secrète et partage les mines. Attaquer son allié la rompt.",
+    "Après 25 minutes, seul le camp qui tient le plus de mines est épargné. Les autres bases s'effondrent peu à peu."
+  ],
+  "commandes": [
+    { "action": "Envoyer ses troupes", "ordinateur": "Clic sur la carte", "telephone": "Toucher la carte" },
+    { "action": "Choisir quelques troupes", "ordinateur": "Glisser la souris" },
+    { "action": "Bouger la caméra", "ordinateur": "Z Q S D, flèches ou clic droit", "telephone": "Glisser le doigt" },
+    { "action": "Zoomer", "ordinateur": "Molette", "telephone": "Pincer" },
+    { "action": "Acheter", "ordinateur": "Clic, ou 1 à 8", "telephone": "Toucher la carte à acheter" },
+    { "action": "Changer d'onglet", "ordinateur": "Tab", "telephone": "Toucher l'onglet" },
+    { "action": "Lancer le pouvoir", "ordinateur": "R, puis clic", "telephone": "Le bouton, puis toucher la carte" },
+    { "action": "Revenir à sa base", "ordinateur": "Espace" }
+  ],
   "options": [
     { "id": "places", "nom": "Bases, bots compris", "defaut": "4", "choix": [
       { "valeur": "0", "nom": "Une par joueur" },
