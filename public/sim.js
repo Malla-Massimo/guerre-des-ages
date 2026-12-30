@@ -224,8 +224,8 @@ class Sim {
   // troupes d'un même ordre : elles partagent l'itinéraire et règlent leur allure les unes sur les autres
   group(u) {
     if (!this.groups) this.groups = new Map(); const key = u.o + '|' + this.map.idx(this.c.x, this.c.z); let g = this.groups.get(key);
-    // un itinéraire est long à calculer : un joueur en ouvre au plus un par quart de seconde, en attendant ses troupes vont tout droit
-    if (!g) { const p = this.players[u.o]; if (this.tick < (p.route || 0)) return null; p.route = this.tick + 5; g = { key, D: this.map.field(this.c.x, this.c.z), s: 0, c: 0, avg: null, idle: 0 }; this.groups.set(key, g); } return g;
+    // en ligne (« serveur »), un joueur a 12 itinéraires d'avance, puis 4 par seconde : personne n'y arrive en jouant, et le serveur n'est jamais débordé
+    if (!g) { const p = this.players[u.o]; if (this.serveur && !p.bot) { const r = Math.max(p.route || 0, this.tick - 60) + 5; if (r > this.tick) return null; p.route = r; } g = { key, D: this.map.field(this.c.x, this.c.z), s: 0, c: 0, avg: null, idle: 0 }; this.groups.set(key, g); } return g;
   }
   // met dans w le prochain point de l'itinéraire, et renvoie l'allure
   suivre(u, w) {

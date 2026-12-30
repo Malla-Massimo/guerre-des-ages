@@ -80,7 +80,7 @@ export class Partie {
     const assis = [...this.gens.values()].sort((a, b) => !!b.envoyer - !!a.envoyer).slice(0, 8), n = Math.max(2, this.taille, assis.length);
     const bots = BOTS.toSorted(() => Math.random() - 0.5);
     this.places = Array.from({ length: n }, (_, i) => (assis[i] ? { id: assis[i].id, nom: assis[i].nom } : { id: "", nom: bots.pop() })).sort(() => Math.random() - 0.5);
-    this.sim = new G.Sim(n, this.places.map((p) => ({ bot: !this.gens.get(p.id)?.envoyer, diff: this.niveau })));
+    this.sim = new G.Sim(n, this.places.map((p) => ({ bot: !this.gens.get(p.id)?.envoyer, diff: this.niveau }))); this.sim.serveur = true;
     this.numero++; this.tombes = []; this.classee = false; this.avant = t; this.reste = 0; this.dits = 0;
     for (const g of this.la) this.annoncer(g);
   }
