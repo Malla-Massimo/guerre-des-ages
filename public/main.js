@@ -128,7 +128,7 @@ $('b-age').onclick = () => buy('a'); $('o-zone').onclick = () => order(0, 0); $(
 function power() { const p = S && S.players[me]; if (!p || !p.alive) return; if (aim) { aim = false; hint(''); } else if (p.spCd > 0) { hint('Prêt dans ' + p.spCd + ' s', 2); snd('no'); } else if (p.gold < F.spCost(p)) { hint('Pas assez d’or', 1.6); snd('no'); } else { aim = true; hint('Choisis où frapper'); } cls($('o-sp'), 'aim', aim); }
 $('b-snd').onclick = () => { mute = !mute; Net.store('gda-mute', mute ? '1' : '0'); if (!mute) audio(); paintSnd(); }; const paintSnd = () => $('b-snd').querySelector('use').setAttribute('href', mute ? '#i-mute' : '#i-snd'); paintSnd();
 $('b-pause').onclick = () => { ses.paused = true; modal('Pause', 'La partie reprend quand tu veux.', [['Continuer', 'red', closeModal], ['Quitter vers le menu', 'grey', goHome]]); };
-$('b-exit').onclick = () => { if (!ses.room) ses.paused = true; modal('Quitter la partie ?', hub ? 'Un bot jouera à ta place. Tu pourras revenir dans la partie depuis la salle.' : ses.room ? 'Un bot prendra ta place. Tu pourras revenir depuis la liste des parties.' : 'Ta partie est sauvegardée, tu pourras la reprendre.', [['Rester', 'red', closeModal], ['Quitter', 'grey', goHome]]); };
+$('b-exit').onclick = () => { if (hub) return hub.quitter(); /* le Hub pose la question lui-même */ if (!ses.room) ses.paused = true; modal('Quitter la partie ?', ses.room ? 'Un bot prendra ta place. Tu pourras revenir depuis la liste des parties.' : 'Ta partie est sauvegardée, tu pourras la reprendre.', [['Rester', 'red', closeModal], ['Quitter', 'grey', goHome]]); };
 
 /* ---------- Ordres et caméra ---------- */
 let pings = []; const ping = (x, z, c) => pings.push({ x, z, c: World.lin(c), t: 0 });
